@@ -183,6 +183,7 @@ func _build_title_layer() -> void:
 	var start := _make_button("НАЧАТЬ ИСТОРИЮ", Vector2(470, 410), Vector2(340, 70))
 	start.add_theme_font_size_override("font_size", 23)
 	start.pressed.connect(_start_game)
+	ui.remove_child(start)
 	start_layer.add_child(start)
 
 	var note := _make_layer_label(start_layer, Vector2(0, 510), Vector2(1280, 32), 14, Color("#b5a2a5"))
