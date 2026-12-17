@@ -58,7 +58,13 @@ func _make_world() -> void:
  background.texture = load(ART + "bedroom.svg")
  background.position = Vector2(640, 360)
  add_child(background)
- var frames: Array[Texture2D] = [load(ART + "sasha_idle.svg"), load(ART + "sasha_step_a.svg"), load(ART + "sasha_step_b.svg")]
+ var atlas: Texture2D = load(ART + "sasha_walk_atlas.webp")
+ var frames: Array[Texture2D] = []
+ for frame_index in range(3):
+  var frame := AtlasTexture.new()
+  frame.atlas = atlas
+  frame.region = Rect2(frame_index * 80, 0, 80, 220)
+  frames.append(frame)
  player = Sprite2D.new()
  player.texture = frames[0]
  player.position = Vector2(player_x, 390)
