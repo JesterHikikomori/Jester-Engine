@@ -3,6 +3,8 @@ extends Node2D
 # Chapter 1 visual foundation. Character art is kept as independent SVG frames.
 const ART := "res://art/"
 const WALK_SPEED := 230.0
+# Character-sheet canon: Kett is a girl. Keep feminine references in all dialogue/UI.
+const CHARACTER_GENDER := {"Кетт":"девушка"}
 const ROOM_NAMES := {"bedroom":"КОМНАТА САШИ","hall":"ЗАЛ","kitchen":"КУХНЯ","outside":"ВОКЗАЛ","train":"ЭЛЕКТРИЧКА","uni":"УНИВЕРСИТЕТ","cafe":"У МЫШКИ"}
 const LINES := {
  "intro":["за что, черт возьми?","Я понимала, что это конец.","Но именно тогда...","Я услышала её...","дура...","Прошло 3 дня."],
@@ -54,11 +56,12 @@ func _make_world() -> void:
  background.texture = load(ART + "bedroom.svg")
  background.position = Vector2(640, 360)
  add_child(background)
- var frames := [load(ART+"sasha_idle.svg"),load(ART+"sasha_step_a.svg"),load(ART+"sasha_step_b.svg")]
+ var sasha_sprite:Texture2D = load(ART+"sasha_sheet_sprite.svg")
+ var frames := [sasha_sprite,sasha_sprite,sasha_sprite]
  player = Sprite2D.new()
  player.texture = frames[0]
- player.position = Vector2(player_x, 455)
- player.scale = Vector2(0.58,0.58)
+ player.position = Vector2(player_x, 372)
+ player.scale = Vector2(1.0,1.0)
  player.z_index = 5
  add_child(player)
  player.set_meta("frames",frames)
@@ -137,11 +140,12 @@ func _process(delta:float)->void:
   player_x=clampf(player_x+axis*WALK_SPEED*delta,90.0,1190.0)
   walk_clock+=delta
   var frames:Array=player.get_meta("frames")
-  var frame_index:=1+int(floor(walk_clock/0.16))%2
-  player.texture=frames[frame_index]
+  player.texture=frames[1]
+  player.position.y=372.0 + sin(walk_clock*18.0)*2.0
   player.flip_h=axis<0.0
  else:
   walk_clock=0.0
+  player.position.y=372.0
   player.texture=player.get_meta("frames")[0]
  player.position.x=player_x
 
