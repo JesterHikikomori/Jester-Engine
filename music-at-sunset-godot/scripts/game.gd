@@ -31,6 +31,7 @@ var player_x := 500.0
 var move_axis := 0.0
 var moving := false
 var walk_clock := 0.0
+var walk_frame := 0
 var title_screen := true
 var food_state := ""
 var inventory: Array[String] = []
@@ -56,12 +57,12 @@ func _make_world() -> void:
  background.texture = load(ART + "bedroom.svg")
  background.position = Vector2(640, 360)
  add_child(background)
- var sasha_sprite:Texture2D = load(ART+"sasha_sheet_sprite.svg")
- var frames := [sasha_sprite,sasha_sprite,sasha_sprite]
+ var frames:Array[Texture2D] = [load(ART + "sasha_idle.svg"), load(ART + "sasha_step_a.svg"), load(ART + "sasha_step_b.svg")]
  player = Sprite2D.new()
  player.texture = frames[0]
  player.position = Vector2(player_x, 372)
  player.scale = Vector2(1.0,1.0)
+ player.centered = true
  player.z_index = 5
  add_child(player)
  player.set_meta("frames",frames)
@@ -140,11 +141,13 @@ func _process(delta:float)->void:
   player_x=clampf(player_x+axis*WALK_SPEED*delta,90.0,1190.0)
   walk_clock+=delta
   var frames:Array=player.get_meta("frames")
-  player.texture=frames[1]
+  walk_frame = 1 + (int(walk_clock / 0.14) % 2)
+  player.texture=frames[walk_frame]
   player.position.y=372.0 + sin(walk_clock*18.0)*2.0
   player.flip_h=axis<0.0
  else:
   walk_clock=0.0
+  walk_frame=0
   player.position.y=372.0
   player.texture=player.get_meta("frames")[0]
  player.position.x=player_x
