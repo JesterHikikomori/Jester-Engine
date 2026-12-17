@@ -1,294 +1,350 @@
 extends Node2D
 
-const ART := "res://art/"
-const WALK_SPEED := 230.0
-const ROOM_NAMES := {"bedroom":"КОМНАТА САШИ","hall":"ЗАЛ","kitchen":"КУХНЯ","outside":"ВОКЗАЛ","train":"ЭЛЕКТРИЧКА","uni":"УНИВЕРСИТЕТ","cafe":"У МЫШКИ"}
-const LINES := {
- "intro":["за что, черт возьми?","Я понимала, что это конец.","Но именно тогда...","Я услышала её...","дура...","Прошло 3 дня."],
- "bedroom":["хмм..."],
- "hall":["Когда мы всё посмотрели, можно идти на кухню через зал."],
- "kitchen":["На кухне стоит мама и занимается своим делом."],
- "outside":["После того, как мы выйдем, нас выкинет на территорию вокзала."],
- "train":["Я...","Не помню, что было со мной, когда я была маленькой...","Всё очень смутно. Как будто в тумане..","Я боялась неизвестности. И сейчас боюсь.","Андрей...","Где же он сейчас, черт возьми?","Так узнай.","Предлагаю расследование.","Можно в его университет заглянуть. Там будет больше теорий."],
- "uni":["Саша стоит возле уника, где учится знакомая Андрея. Около него надо найти Эни."],
- "cafe":["У Мышки."]
+const VIEW := Vector2(1280, 720)
+const SPEED := 250.0
+const INTERACT_DISTANCE := 145.0
+
+const ROOM_DATA := {
+	"bedroom": {
+		"title": "КОМНАТА САШИ",
+		"background": "res://art/locations/bedroom.png",
+		"intro": ["...Что за хрень?", "Голова раскалывается. Надо собраться и выйти из комнаты.", "Сначала можно осмотреться. Может, я что-нибудь забыла."],
+		"next": "hall",
+		"objects": [
+			{"name":"Гитара", "x":115.0, "line":"Гитара на месте. Хоть что-то в этом доме стабильно."},
+			{"name":"Плакаты", "x":340.0, "line":"Метал, хорроры... После Андрея я так и не смогла их снять."},
+			{"name":"Кровать", "x":520.0, "line":"Надо бы застелить. Хотя какой смысл, если я скоро вернусь?"},
+			{"name":"Компьютер", "x":800.0, "line":"Не сейчас. Я и так опаздываю."},
+			{"name":"Фигурки", "x":1040.0, "line":"Эта фигурка была и его любимой. Чёрт. Почему я до сих пор об этом думаю?"}
+		]
+	},
+	"hall": {
+		"title": "ЗАЛ",
+		"background": "res://art/locations/hall.png",
+		"intro": ["В зале тихо. Из кухни доносится привычный шум."],
+		"next": "kitchen",
+		"objects": [{"name":"Дверь", "x":960.0, "line":"Кухня там. Пора идти."}]
+	},
+	"kitchen": {
+		"title": "КУХНЯ",
+		"background": "res://art/locations/kitchen.png",
+		"intro": ["Мама возится с завтраком.", "— Саш, ты хоть поешь перед университетом.", "На столе лежат бутерброды. Стоит взять пару с собой."],
+		"next": "street",
+		"objects": [{"name":"Бутерброды", "x":810.0, "line":"Заберу с собой. Спасибо, мам."}]
+	},
+	"street": {
+		"title": "У ДОМА",
+		"background": "res://art/locations/street.png",
+		"intro": ["На улице прохладно. Город ещё толком не проснулся.", "Нужно добраться до университета. Там можно поискать знакомых Андрея.", "На этом заканчивается короткая демонстрационная сцена."],
+		"next": ""
+	}
 }
-const OBJECT_LINES := {
- "Гитара":["хмм..."],
- "Плакаты":["зачем они тебе?","Ну... Наверное, чтобы не забыть что слушаю и смотрела.","Ты же аниме смотришь и вокалоидов слушаешь. Зачем тебе плакаты с метал группой и хоррор фильмами?","Ну… после Андрея осталось"],
- "Стол":["на нем бы убраться..."],
- "Компьютер":["нет смысла его включать, я скоро в университет пойду"],
- "Кровать":["надо бы её застелить... Хотя, я потом опять её сбью. Нет смысла."],
- "Фигурки":["фигурочность!!! (Фигурность)","имба аниме, кстати.","помнишь?","что именно?","это было не только твоё любимое аниме...","да, помню...","его же любил Андрей.","да. И?","не хочешь выкинуть её?","все у тебя нормально?!","задай этот вопрос себе.","....","Что с тобой говорить!"]
-}
-# Kett is a woman. Use feminine references in all future character dialogue.
-const CHARACTER_GENDER := {"Кетт":"женщина"}
+
+const WALK_PATHS := [
+	"res://art/characters/sasha_walk_01.png",
+	"res://art/characters/sasha_walk_02.png",
+	"res://art/characters/sasha_walk_03.png",
+	"res://art/characters/sasha_walk_04.png",
+	"res://art/characters/sasha_walk_05.png"
+]
+
 var room := "bedroom"
-var line_list: Array[String] = []
-var line_index := 0
-var player_x := 500.0
+var player_x := 590.0
 var move_axis := 0.0
-var walk_clock := 0.0
-var title_screen := true
+var walk_time := 0.0
 var inventory: Array[String] = []
-var background: Sprite2D
+var current_lines: Array[String] = []
+var line_index := 0
+var current_nearby: Dictionary = {}
+var inspected: Dictionary = {}
+var ended := false
+
+var bg: Sprite2D
 var player: Sprite2D
+var walk_textures: Array[Texture2D] = []
+var idle_texture: Texture2D
 var ui: CanvasLayer
-var room_label: Label
-var speaker_label: Label
-var dialogue_label: Label
+var room_title: Label
+var speaker: Label
+var dialogue: Label
 var inventory_label: Label
-var next_button: Button
-var hotspot_layer: Control
-var dialogue_panel: ColorRect
-var portrait: TextureRect
-var title_overlay: ColorRect
+var interact_button: Button
 var inventory_panel: Panel
-var inventory_open := false
+var start_layer: Control
+var dialogue_layer: Control
 
 func _ready() -> void:
- _make_world()
- _make_ui()
- _set_room_background()
- _set_lines(LINES["intro"])
- _show_title()
+	_load_art()
+	_build_world()
+	_build_interface()
+	_show_title()
+	_enter_room("bedroom", true)
 
-func _make_world() -> void:
- background = Sprite2D.new()
- background.texture = load(ART + "bedroom.svg")
- background.position = Vector2(640, 360)
- add_child(background)
- var atlas: Texture2D = load(ART + "sasha_walk_atlas.webp")
- var frames: Array[Texture2D] = []
- for frame_index in range(3):
-  var frame := AtlasTexture.new()
-  frame.atlas = atlas
-  frame.region = Rect2(frame_index * 80, 0, 80, 220)
-  frames.append(frame)
- player = Sprite2D.new()
- player.texture = frames[0]
- player.position = Vector2(player_x, 390)
- player.scale = Vector2(1.38, 1.38)
- player.z_index = 5
- add_child(player)
- player.set_meta("frames", frames)
+func _load_art() -> void:
+	idle_texture = load("res://art/characters/sasha_front.png")
+	for path in WALK_PATHS:
+		var texture := load(path) as Texture2D
+		if texture:
+			walk_textures.append(texture)
 
-func _set_room_background() -> void:
- var backgrounds := {"bedroom":"bedroom.svg","hall":"hall.svg","kitchen":"kitchen.svg","outside":"outside.svg","train":"train.svg","uni":"uni.svg","cafe":"cafe.svg"}
- background.texture = load(ART + str(backgrounds.get(room, "bedroom.svg")))
+func _build_world() -> void:
+	bg = Sprite2D.new()
+	bg.position = Vector2(640, 335)
+	bg.centered = true
+	bg.z_index = -10
+	add_child(bg)
 
-func _make_ui() -> void:
- ui = CanvasLayer.new()
- add_child(ui)
- var top := ColorRect.new()
- top.position = Vector2(0,0)
- top.size = Vector2(1280,54)
- top.color = Color("#111019ee")
- ui.add_child(top)
- room_label = _label(Vector2(30,15),Vector2(760,28),16,Color("#d7c19a"))
- inventory_label = _label(Vector2(830,15),Vector2(420,28),14,Color("#c8b9b4"))
- inventory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	player = Sprite2D.new()
+	player.texture = idle_texture
+	player.position = Vector2(player_x, 500)
+	player.scale = Vector2(0.82, 0.82)
+	player.z_index = 4
+	add_child(player)
 
- dialogue_panel = ColorRect.new()
- dialogue_panel.position = Vector2(0,552)
- dialogue_panel.size = Vector2(1280,168)
- dialogue_panel.color = Color("#100f18f5")
- ui.add_child(dialogue_panel)
- var top_rule := ColorRect.new()
- top_rule.position = Vector2(0,552)
- top_rule.size = Vector2(1280,2)
- top_rule.color = Color("#8d6674")
- ui.add_child(top_rule)
+func _build_interface() -> void:
+	ui = CanvasLayer.new()
+	add_child(ui)
 
- portrait = TextureRect.new()
- portrait.texture = load(ART + "sasha_idle.svg")
- portrait.position = Vector2(28,572)
- portrait.size = Vector2(104,128)
- portrait.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
- portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
- ui.add_child(portrait)
- speaker_label = _label(Vector2(154,574),Vector2(760,24),15,Color("#d8b77c"))
- dialogue_label = _label(Vector2(154,608),Vector2(850,82),23,Color("#eee7e2"))
- dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- next_button = _button("ДАЛЕЕ  ›",Vector2(1055,624),Vector2(190,54),Color("#493642"))
- next_button.pressed.connect(_advance)
+	var top := ColorRect.new()
+	top.position = Vector2(0, 0)
+	top.size = Vector2(1280, 58)
+	top.color = Color(0.055, 0.045, 0.065, 0.92)
+	ui.add_child(top)
 
- hotspot_layer = Control.new()
- hotspot_layer.position = Vector2(0,54)
- hotspot_layer.size = Vector2(1280,498)
- hotspot_layer.mouse_filter = Control.MOUSE_FILTER_PASS
- ui.add_child(hotspot_layer)
+	room_title = _make_label(Vector2(28, 12), Vector2(720, 34), 19, Color("#dfc7c1"))
+	var bag := _make_button("ИНВЕНТАРЬ", Vector2(1060, 8), Vector2(190, 42))
+	bag.pressed.connect(_toggle_inventory)
 
- _add_move_button("‹",Vector2(28,456),-1)
- _add_move_button("›",Vector2(112,456),1)
- var bag_button := _button("СУМКА",Vector2(1090,66),Vector2(150,42),Color("#211d29cc"))
- bag_button.pressed.connect(_toggle_inventory)
- inventory_panel = Panel.new()
- inventory_panel.position = Vector2(820,116)
- inventory_panel.size = Vector2(420,180)
- inventory_panel.visible = false
- var style := StyleBoxFlat.new()
- style.bg_color = Color("#17141fee")
- style.border_color = Color("#8b6875")
- style.set_border_width_all(2)
- style.set_corner_radius_all(5)
- inventory_panel.add_theme_stylebox_override("panel",style)
- ui.add_child(inventory_panel)
+	var bottom := ColorRect.new()
+	bottom.position = Vector2(0, 570)
+	bottom.size = Vector2(1280, 150)
+	bottom.color = Color(0.045, 0.04, 0.055, 0.96)
+	ui.add_child(bottom)
 
- title_overlay = ColorRect.new()
- title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- title_overlay.color = Color("#090811ee")
- ui.add_child(title_overlay)
- var title := _label(Vector2(0,190),Vector2(1280,90),54,Color("#e2d4d0"))
- title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- title.text = "MUSIC AT SUNSET"
- var subtitle := _label(Vector2(0,285),Vector2(1280,42),18,Color("#b28a91"))
- subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- subtitle.text = "ИСТОРИЯ, КОТОРУЮ НЕ ХОЧЕТСЯ ВСПОМИНАТЬ"
- var start := _button("НАЧАТЬ",Vector2(510,410),Vector2(260,64),Color("#674555"))
- start.add_theme_font_size_override("font_size",22)
- start.pressed.connect(_start_game)
+	var portrait := TextureRect.new()
+	portrait.texture = load("res://art/characters/sasha_portrait.png")
+	portrait.position = Vector2(24, 582)
+	portrait.size = Vector2(112, 126)
+	portrait.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ui.add_child(portrait)
 
-func _label(pos:Vector2,size:Vector2,font_size:int,color:Color)->Label:
- var l := Label.new()
- l.position=pos
- l.size=size
- l.add_theme_font_size_override("font_size",font_size)
- l.add_theme_color_override("font_color",color)
- ui.add_child(l)
- return l
+	speaker = _make_label(Vector2(158, 584), Vector2(700, 24), 16, Color("#d6b38d"))
+	dialogue = _make_label(Vector2(158, 615), Vector2(850, 78), 22, Color("#f0e7e5"))
+	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-func _button(caption:String,pos:Vector2,size:Vector2,tint:Color)->Button:
- var b := Button.new()
- b.text=caption
- b.position=pos
- b.size=size
- b.add_theme_font_size_override("font_size",16)
- var normal := StyleBoxFlat.new()
- normal.bg_color=tint
- normal.border_color=Color("#9a7880")
- normal.set_border_width_all(1)
- normal.set_corner_radius_all(4)
- var hover := normal.duplicate()
- hover.bg_color=Color("#755064")
- b.add_theme_stylebox_override("normal",normal)
- b.add_theme_stylebox_override("hover",hover)
- b.add_theme_stylebox_override("pressed",hover)
- b.add_theme_color_override("font_color",Color("#eee4df"))
- return b
+	var next := _make_button("ДАЛЕЕ  ›", Vector2(1055, 632), Vector2(190, 54))
+	next.pressed.connect(_advance)
 
-func _add_move_button(caption:String,pos:Vector2,axis:float)->void:
- var b:=_button(caption,pos,Vector2(72,58),Color("#19162099"))
- b.button_down.connect(func(): move_axis=axis)
- b.button_up.connect(func(): move_axis=0.0)
- ui.add_child(b)
+	var left := _make_button("◀", Vector2(28, 480), Vector2(78, 64))
+	left.button_down.connect(func(): move_axis = -1.0)
+	left.button_up.connect(func(): move_axis = 0.0)
+	var right := _make_button("▶", Vector2(116, 480), Vector2(78, 64))
+	right.button_down.connect(func(): move_axis = 1.0)
+	right.button_up.connect(func(): move_axis = 0.0)
 
-func _process(delta:float)->void:
- if title_screen: return
- var axis:=move_axis
- if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis-=1.0
- if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis+=1.0
- axis=clampf(axis,-1.0,1.0)
- if axis!=0.0:
-  player_x=clampf(player_x+axis*WALK_SPEED*delta,70.0,1210.0)
-  walk_clock+=delta
-  var frames:Array=player.get_meta("frames")
-  player.texture=frames[1+(int(walk_clock/0.14)%2)]
-  player.position.y=390.0+sin(walk_clock*18.0)*2.0
-  player.flip_h=axis<0.0
- else:
-  walk_clock=0.0
-  player.position.y=390.0
-  player.texture=player.get_meta("frames")[0]
- player.position.x=player_x
+	interact_button = _make_button("ОСМОТРЕТЬ", Vector2(990, 480), Vector2(240, 58))
+	interact_button.visible = false
+	interact_button.pressed.connect(_interact_nearby)
 
-func _set_lines(lines:Array)->void:
- line_list.clear()
- for entry in lines: line_list.append(str(entry))
- line_index=0
- _refresh()
+	inventory_panel = Panel.new()
+	inventory_panel.position = Vector2(820, 62)
+	inventory_panel.size = Vector2(430, 220)
+	inventory_panel.visible = false
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#17131def")
+	panel_style.border_color = Color("#9a7880")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(5)
+	inventory_panel.add_theme_stylebox_override("panel", panel_style)
+	ui.add_child(inventory_panel)
 
-func _refresh()->void:
- room_label.text="MUSIC AT SUNSET   /   "+str(ROOM_NAMES.get(room,"ПРОЛОГ"))
- speaker_label.text="САША"
- dialogue_label.text=line_list[line_index] if line_list.size()>0 else ""
- inventory_label.text="СУМКА: "+(", ".join(inventory) if inventory.size()>0 else "пусто")
- _refresh_inventory()
+	_build_title_layer()
 
-func _refresh_inventory()->void:
- if inventory_panel==null: return
- for child in inventory_panel.get_children(): child.queue_free()
- var heading:=Label.new()
- heading.text="ИНВЕНТАРЬ"
- heading.position=Vector2(16,10)
- heading.add_theme_color_override("font_color",Color("#d9bd91"))
- inventory_panel.add_child(heading)
- var names:=inventory if inventory.size()>0 else ["Пока пусто"]
- for i in range(names.size()):
-  var item:=Label.new()
-  item.text="◇  "+names[i]
-  item.position=Vector2(18,44+i*28)
-  item.add_theme_color_override("font_color",Color("#e6d9d4"))
-  inventory_panel.add_child(item)
+func _build_title_layer() -> void:
+	start_layer = Control.new()
+	start_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	start_layer.z_index = 20
+	ui.add_child(start_layer)
 
-func _toggle_inventory()->void:
- inventory_open=not inventory_open
- inventory_panel.visible=inventory_open
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.02, 0.035, 0.82)
+	start_layer.add_child(shade)
 
-func _show_title()->void:
- title_overlay.visible=true
- for child in ui.get_children():
-  if child!=title_overlay and child!=title_overlay.get_child(0): pass
+	var title := _make_layer_label(start_layer, Vector2(0, 190), Vector2(1280, 90), 58, Color("#eee1df"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.text = "MUSIC AT SUNSET"
 
-func _start_game()->void:
- title_screen=false
- title_overlay.visible=false
- room="bedroom"
- _set_room_background()
- _set_lines(LINES["intro"])
- _make_hotspots()
- _refresh()
+	var sub := _make_layer_label(start_layer, Vector2(0, 286), Vector2(1280, 42), 18, Color("#c29aa4"))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.text = "ИСТОРИЯ, КОТОРУЮ НЕ ХОЧЕТСЯ ВСПОМИНАТЬ"
 
-func _advance()->void:
- if title_screen: return
- if line_index<line_list.size()-1:
-  line_index+=1
-  _refresh()
-  return
- match room:
-  "bedroom": room="hall"
-  "hall": room="kitchen"
-  "kitchen":
-   if not inventory.has("Бутерброды"):
-    inventory.append("Бутерброды")
-    _set_lines(["Еда на столе. Можно взять бутерброды с собой."])
-    speaker_label.text="МАМА"
-    _refresh()
-    return
-   room="outside"
-  "outside": room="train"
-  "train": room="uni"
-  "uni": room="cafe"
-  "cafe":
-   _set_lines(["Конец текущего игрового фрагмента."])
-   _refresh()
-   return
- _set_room_background()
- _set_lines(LINES.get(room,["..."]))
- _make_hotspots()
- _refresh()
+	var start := _make_button("НАЧАТЬ ИСТОРИЮ", Vector2(470, 410), Vector2(340, 70))
+	start.add_theme_font_size_override("font_size", 23)
+	start.pressed.connect(_start_game)
+	start_layer.add_child(start)
 
-func _make_hotspots()->void:
- for child in hotspot_layer.get_children(): child.queue_free()
- if room!="bedroom": return
- var entries=[["Плакаты",Vector2(78,100)],["Кровать",Vector2(260,340)],["Компьютер",Vector2(650,225)],["Гитара",Vector2(890,320)],["Фигурки",Vector2(1010,350)],["Стол",Vector2(690,360)]]
- for entry in entries:
-  var b:=_button(entry[0],entry[1],Vector2(130,34),Color("#17131cbb"))
-  b.add_theme_font_size_override("font_size",13)
-  b.pressed.connect(_inspect.bind(entry[0]))
-  hotspot_layer.add_child(b)
+	var note := _make_layer_label(start_layer, Vector2(0, 510), Vector2(1280, 32), 14, Color("#b5a2a5"))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.text = "ДЕМО • ПЕРВАЯ ГЛАВА"
 
-func _inspect(object_name:String)->void:
- _set_lines(OBJECT_LINES.get(object_name,["..."]))
- speaker_label.text="САША"
- _refresh()
+func _make_label(pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.size = size
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	ui.add_child(label)
+	return label
+
+func _make_layer_label(parent: Control, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.size = size
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+func _make_button(caption: String, pos: Vector2, size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.position = pos
+	button.size = size
+	button.add_theme_font_size_override("font_size", 17)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#352735")
+	normal.border_color = Color("#a17b83")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(4)
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#654455")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	button.add_theme_color_override("font_color", Color("#f0e7e5"))
+	return button
+
+func _show_title() -> void:
+	start_layer.visible = true
+	interact_button.visible = false
+	_set_dialogue("САША", "Иногда прошлое возвращается не вовремя.")
+
+func _start_game() -> void:
+	start_layer.visible = false
+	_enter_room("bedroom", true)
+
+func _enter_room(room_id: String, reset_position: bool = false) -> void:
+	room = room_id
+	ended = false
+	var data: Dictionary = ROOM_DATA[room]
+	var texture := load(str(data["background"])) as Texture2D
+	if texture:
+		bg.texture = texture
+		bg.scale = Vector2(1280.0 / texture.get_width(), 520.0 / texture.get_height())
+		bg.position = Vector2(640, 310)
+	if reset_position:
+		player_x = 575.0
+	player.position = Vector2(player_x, 500)
+	player.texture = idle_texture
+	room_title.text = "MUSIC AT SUNSET   /   " + str(data["title"])
+	_set_lines(data["intro"])
+	current_nearby.clear()
+	interact_button.visible = false
+	_refresh_inventory()
+
+func _set_lines(lines: Array) -> void:
+	current_lines.clear()
+	for line in lines:
+		current_lines.append(str(line))
+	line_index = 0
+	if current_lines.size() > 0:
+		_set_dialogue("САША", current_lines[0])
+
+func _set_dialogue(who: String, text: String) -> void:
+	speaker.text = who
+	dialogue.text = text
+
+func _advance() -> void:
+	if start_layer.visible:
+		return
+	if line_index < current_lines.size() - 1:
+		line_index += 1
+		_set_dialogue("САША", current_lines[line_index])
+		return
+	var next_room := str(ROOM_DATA[room].get("next", ""))
+	if next_room == "":
+		ended = true
+		_set_dialogue("САША", "Конец демонстрационного фрагмента. Спасибо, что сыграли.")
+		return
+	_enter_room(next_room, true)
+
+func _process(delta: float) -> void:
+	if start_layer.visible or ended:
+		return
+	var axis := move_axis
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		axis -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		axis += 1.0
+	axis = clampf(axis, -1.0, 1.0)
+	if axis != 0.0:
+		player_x = clampf(player_x + axis * SPEED * delta, 45.0, 1235.0)
+		walk_time += delta
+		if walk_textures.size() > 0:
+			var frame := int(walk_time / 0.12) % walk_textures.size()
+			player.texture = walk_textures[frame]
+		player.flip_h = axis < 0.0
+	else:
+		player.texture = idle_texture
+	player.position.x = player_x
+	_update_nearby()
+
+func _update_nearby() -> void:
+	var nearest: Dictionary = {}
+	var nearest_distance := INTERACT_DISTANCE + 1.0
+	var objects: Array = ROOM_DATA[room].get("objects", [])
+	for object in objects:
+		var distance: float = absf(player_x - float(object["x"]))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = object
+	current_nearby = nearest if nearest_distance <= INTERACT_DISTANCE else {}
+	interact_button.visible = not current_nearby.is_empty()
+	if not current_nearby.is_empty():
+		interact_button.text = "ОСМОТРЕТЬ: " + str(current_nearby["name"])
+
+func _interact_nearby() -> void:
+	if current_nearby.is_empty():
+		_set_dialogue("САША", "Нужно подойти ближе.")
+		return
+	var object_name := str(current_nearby["name"])
+	_set_dialogue("САША", str(current_nearby["line"]))
+	if object_name == "Бутерброды" and not inventory.has("Бутерброды"):
+		inventory.append("Бутерброды")
+		_set_dialogue("САША", "Забрала бутерброды. Мама будет спокойнее.")
+	_refresh_inventory()
+	inspected[room + ":" + object_name] = true
+
+func _toggle_inventory() -> void:
+	inventory_panel.visible = not inventory_panel.visible
+	_refresh_inventory()
+
+func _refresh_inventory() -> void:
+	if inventory_panel == null:
+		return
+	for child in inventory_panel.get_children():
+		child.queue_free()
+	var heading := Label.new()
+	heading.text = "ИНВЕНТАРЬ"
+	heading.position = Vector2(16, 10)
+	heading.add_theme_color_override("font_color", Color("#e0c49d"))
+	inventory_panel.add_child(heading)
+	var items: Array = inventory if inventory.size() > 0 else ["Пока пусто"]
+	for i in range(items.size()):
+		var item := Label.new()
+		item.text = "•  " + str(items[i])
+		item.position = Vector2(20, 48 + i * 30)
+		item.add_theme_color_override("font_color", Color("#eee4e1"))
+		inventory_panel.add_child(item)
