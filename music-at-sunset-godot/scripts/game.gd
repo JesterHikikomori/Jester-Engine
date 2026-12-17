@@ -243,7 +243,7 @@ func _enter_room(room_id: String, reset_position: bool = false) -> void:
 	var texture := load(str(data["background"])) as Texture2D
 	if texture:
 		bg.texture = texture
-		bg.scale = Vector2(1280.0 / texture.get_width(), 520.0 / texture.get_height())
+		bg.scale = Vector2.ONE * (1280.0 / texture.get_width())
 		bg.position = Vector2(640, 310)
 	if reset_position:
 		player_x = 575.0
