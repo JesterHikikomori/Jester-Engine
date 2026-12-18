@@ -21,7 +21,7 @@ const ROOMS := {
 			{"name":"Сумка", "pos":Vector2(1080, 490), "line":"Вот она. Пора учиться!", "action":"pickup", "item":"Сумка"},
 			{"name":"Компьютер", "pos":Vector2(850, 360), "line":"Нет смысла его включать, я скоро в университет пойду."},
 			{"name":"Кровать", "pos":Vector2(520, 460), "line":"Надо бы её застелить... Хотя, я потом опять её собью. Нет смысла."},
-			{"name":"Аниме-фигурка", "pos":Vector2(1010, 350), "line":"Маленькая фигурка с полки. Эни когда-то сказала, что у неё подозрительно знакомый взгляд."}
+			{"name":"Аниме-фигурка", "pos":Vector2(1010, 350), "line":"Ты внимательно рассматриваешь фигурку на полке. На секунду кажется, что её глаза следят за тобой.", "action":"achievement"}
 		]
 	},
 	"living_room": {
@@ -153,6 +153,7 @@ var leave_button: Button
 var start_layer: Control
 var dialogue_open := false
 var pending_choice := ""
+var figurine_achievement_unlocked := false
 
 func _ready() -> void:
 	_load_art()
@@ -374,8 +375,7 @@ func _process(delta: float) -> void:
 		direction = direction.normalized()
 	if direction.length() > 0.05:
 		var candidate := player.position + direction * WALK_SPEED * delta
-		candidate.x = clampf(candidate.x, WORLD_RECT.position.x, WORLD_RECT.end.x)
-		candidate.y = clampf(candidate.y, WORLD_RECT.position.y, WORLD_RECT.end.y)
+		candidate = _clamp_player_position(candidate)
 		if not _is_blocked(Vector2(candidate.x, player.position.y)):
 			player.position.x = candidate.x
 		if not _is_blocked(Vector2(player.position.x, candidate.y)):
@@ -390,6 +390,21 @@ func _process(delta: float) -> void:
 		player.texture = idle_texture
 	player.z_index = 2 + int(player.position.y / 100.0)
 	_update_nearby()
+
+func _clamp_player_position(point: Vector2) -> Vector2:
+	# Keep the entire visible character on-screen, not merely its feet/pivot.
+	var half := Vector2(30, 95)
+	if player.texture:
+		half = player.texture.get_size() * player.scale.abs() * 0.5
+	var offset := player.offset * player.scale
+	var left_limit := WORLD_RECT.position.x + half.x - offset.x + 8.0
+	var right_limit := WORLD_RECT.end.x - half.x - offset.x - 8.0
+	var top_limit := 62.0 + half.y - offset.y
+	var bottom_limit := WORLD_RECT.end.y - half.y - offset.y - 8.0
+	return Vector2(
+		clampf(point.x, left_limit, right_limit),
+		clampf(point.y, top_limit, bottom_limit)
+	)
 
 func _is_blocked(point: Vector2) -> bool:
 	for zone in BLOCKED_ZONES.get(room, []):
@@ -429,6 +444,13 @@ func _interact() -> void:
 		else:
 			var arrival: Vector2 = ROOMS[room].get("exit_spawn", ROOMS[next_room]["spawn"])
 			_enter_room(next_room, arrival)
+		return
+	if obj.get("action", "") == "achievement":
+		if not figurine_achievement_unlocked:
+			figurine_achievement_unlocked = true
+			_show_dialogue("ДОСТИЖЕНИЕ ПОЛУЧЕНО", "ФИГУРОЧНОСТЬ\nТы нашла аниме-фигурку в комнате Саши. Иногда маленькие странности запоминаются сильнее больших событий.", "sasha")
+		else:
+			_show_dialogue("САША", "Знакомая фигурка. Кажется, я уже изучила её со всех сторон.", "sasha")
 		return
 	if obj.get("action", "") == "sandwiches":
 		pending_choice = "sandwiches"
