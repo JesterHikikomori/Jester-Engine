@@ -1,4 +1,4 @@
-name: Build Music at Sunset (Godot Android) # viewport-bound and figurine-achievement patch
+name: Build Music at Sunset (Godot Android) # reachable exits and destination prompts # viewport-bound and figurine-achievement patch
 
 on:
   workflow_dispatch:
