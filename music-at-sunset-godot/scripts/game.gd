@@ -213,13 +213,16 @@ func _create_ui() -> void:
 	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	continue_button = _button("ПОНЯТНО", Vector2(790, 78), Vector2(170, 48))
+	ui.remove_child(continue_button)
 	dialogue_panel.add_child(continue_button)
 	continue_button.pressed.connect(_close_dialogue)
 
 	take_button = _button("ВЗЯТЬ", Vector2(770, 24), Vector2(180, 42))
+	ui.remove_child(take_button)
 	dialogue_panel.add_child(take_button)
 	take_button.pressed.connect(func(): _choose_sandwich(true))
 	leave_button = _button("ОСТАВИТЬ", Vector2(770, 74), Vector2(170, 42))
+	ui.remove_child(leave_button)
 	dialogue_panel.add_child(leave_button)
 	leave_button.pressed.connect(func(): _choose_sandwich(false))
 
@@ -240,6 +243,7 @@ func _build_title() -> void:
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var start := _button("НАЧАТЬ ИСТОРИЮ", Vector2(470, 390), Vector2(340, 70))
 	start.add_theme_font_size_override("font_size", 23)
+	ui.remove_child(start)
 	start_layer.add_child(start)
 	start.pressed.connect(_start_game)
 	var controls := _child_label(start_layer, "WASD / стрелки — движение     E — взаимодействие     I — инвентарь", Vector2(0, 500), Vector2(1280, 32), 16, Color("#c9b8bd"))
