@@ -112,6 +112,17 @@ const WALK_PATHS := [
 	"res://art/characters/sasha_walk_05.png"
 ]
 
+const BLOCKED_ZONES := {
+	"bedroom": [Rect2(355, 390, 285, 100), Rect2(755, 335, 180, 95), Rect2(1060, 285, 120, 115)],
+	"living_room": [Rect2(330, 385, 300, 95), Rect2(790, 320, 150, 100)],
+	"kitchen": [Rect2(300, 270, 430, 100), Rect2(560, 405, 250, 85)],
+	"home_yard": [Rect2(350, 425, 190, 65), Rect2(1000, 240, 150, 150)],
+	"train_platform": [Rect2(320, 260, 65, 130)],
+	"train_carriage": [Rect2(260, 390, 240, 90), Rect2(650, 390, 250, 90)],
+	"university_courtyard": [Rect2(300, 425, 180, 55), Rect2(1060, 425, 160, 55)],
+	"university_hall": [Rect2(420, 260, 100, 145), Rect2(780, 260, 170, 90)]
+}
+
 var room := "bedroom"
 var move_dir := Vector2.ZERO
 var walk_clock := 0.0
@@ -347,9 +358,13 @@ func _process(delta: float) -> void:
 	if direction.length() > 1.0:
 		direction = direction.normalized()
 	if direction.length() > 0.05:
-		player.position += direction * WALK_SPEED * delta
-		player.position.x = clampf(player.position.x, WORLD_RECT.position.x, WORLD_RECT.end.x)
-		player.position.y = clampf(player.position.y, WORLD_RECT.position.y, WORLD_RECT.end.y)
+		var candidate := player.position + direction * WALK_SPEED * delta
+		candidate.x = clampf(candidate.x, WORLD_RECT.position.x, WORLD_RECT.end.x)
+		candidate.y = clampf(candidate.y, WORLD_RECT.position.y, WORLD_RECT.end.y)
+		if not _is_blocked(Vector2(candidate.x, player.position.y)):
+			player.position.x = candidate.x
+		if not _is_blocked(Vector2(player.position.x, candidate.y)):
+			player.position.y = candidate.y
 		walk_clock += delta
 		if absf(direction.y) > absf(direction.x):
 			player.texture = back_texture if direction.y < 0.0 else idle_texture
@@ -360,6 +375,12 @@ func _process(delta: float) -> void:
 		player.texture = idle_texture
 	player.z_index = 2 + int(player.position.y / 100.0)
 	_update_nearby()
+
+func _is_blocked(point: Vector2) -> bool:
+	for zone in BLOCKED_ZONES.get(room, []):
+		if zone.has_point(point):
+			return true
+	return false
 
 func _update_nearby() -> void:
 	var best: Dictionary = {}
