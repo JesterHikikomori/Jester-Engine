@@ -67,7 +67,11 @@ jobs:
           rm -rf music-at-sunset-godot/art/source_pack
           curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/e5be3cc9-5060-4cb8-b893-e18e0142a586-music_at_sunset_demo_art_bundle.zip" -o demo-art.zip
           unzip -q demo-art.zip -d music-at-sunset-godot/art/demo_pack
-          cp -R music-at-sunset-godot/art/demo_pack/characters/. music-at-sunset-godot/art/characters/
+          cp music-at-sunset-godot/art/demo_pack/characters/kett_female_concept.jpg music-at-sunset-godot/art/characters/kett_female_concept.jpg
+          cp music-at-sunset-godot/art/demo_pack/characters/eni_portrait_concept.jpg music-at-sunset-godot/art/characters/eni_portrait_concept.jpg
+          cp music-at-sunset-godot/art/demo_pack/characters/david_portrait_concept.jpg music-at-sunset-godot/art/characters/david_portrait_concept.jpg
+          cp music-at-sunset-godot/art/demo_pack/characters/roma_portrait_concept.jpg music-at-sunset-godot/art/characters/roma_portrait_concept.jpg
+          cp music-at-sunset-godot/art/demo_pack/characters/veronika_portrait_concept.jpg music-at-sunset-godot/art/characters/veronika_portrait_concept.jpg
           cp -R music-at-sunset-godot/art/demo_pack/locations/. music-at-sunset-godot/art/locations/
           rm -rf music-at-sunset-godot/art/demo_pack
       - name: Import and validate project
