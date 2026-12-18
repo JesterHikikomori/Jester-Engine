@@ -79,7 +79,7 @@ const ROOMS := {
 	},
 	"university_courtyard": {
 		"title": "ДВОР УНИВЕРСИТЕТА",
-		"bg": "res://art/locations/university_courtyard.png",
+		"bg": "res://art/locations/university_courtyard_full.png",
 		"spawn": Vector2(160, 470),
 		"exit": Vector2(1190, 300),
 		"next": "university_hall",
@@ -313,7 +313,7 @@ func _show_title() -> void:
 
 func _start_game() -> void:
 	start_layer.visible = false
-	_show_dialogue("САША", "...Хмм.", "sasha")
+	_enter_room("bedroom")
 
 func _enter_room(id: String) -> void:
 	room = id
@@ -446,6 +446,7 @@ func _choose_sandwich(take_it: bool) -> void:
 
 func _toggle_inventory() -> void:
 	inventory_panel.visible = not inventory_panel.visible
+	inventory_text.visible = inventory_panel.visible
 	_update_inventory()
 
 func _update_inventory() -> void:
