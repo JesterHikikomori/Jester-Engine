@@ -1,3 +1,5 @@
 Run the corrected Godot Android export workflow.
 
 Anime figurine sprite and bedroom re-entry door added: 2026-12-18.
+
+Fix Sasha viewport bounds and add unlockable FIGUROCHNOST achievement.
