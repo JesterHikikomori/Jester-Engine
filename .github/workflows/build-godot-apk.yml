@@ -80,7 +80,7 @@ jobs:
           rm -rf music-at-sunset-godot/art/demo_pack
       - name: Fetch expanded walkable location art
         run: |
-          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/1deb0e7d-9d8b-4ca6-8822-bad09d428f85-music_at_sunset_expanded_assets.zip" -o expanded-art.zip
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/9cd479ac-57ab-458d-b02c-5e3d18c9e3b5-music_at_sunset_expanded_assets.zip" -o expanded-art.zip
           unzip -q expanded-art.zip -d music-at-sunset-godot/art/expanded_pack
           mkdir -p music-at-sunset-godot/art/locations music-at-sunset-godot/art/characters
           cp -R music-at-sunset-godot/art/expanded_pack/locations/. music-at-sunset-godot/art/locations/
