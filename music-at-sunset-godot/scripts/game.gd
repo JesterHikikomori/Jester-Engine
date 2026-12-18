@@ -14,7 +14,8 @@ const ROOMS := {
 		"objects": [
 			{"name":"Гитара", "pos":Vector2(105, 455), "line":"Хмм... Сыграешь? — Насколько я помню, меня мама звала..."},
 			{"name":"Плакаты", "pos":Vector2(330, 270), "line":"Ну… после Андрея осталось."},
-			{"name":"Стол", "pos":Vector2(835, 430), "line":"На нём бы убраться..."},
+			{"name":"Стол и зажигалка", "pos":Vector2(835, 430), "line":"На нём бы убраться... О, зажигалка. Чуть не забыла.", "action":"pickup", "item":"Зажигалка"},
+			{"name":"Сумка", "pos":Vector2(1080, 490), "line":"Вот она. Пора учиться!", "action":"pickup", "item":"Сумка"},
 			{"name":"Компьютер", "pos":Vector2(850, 360), "line":"Нет смысла его включать, я скоро в университет пойду."},
 			{"name":"Кровать", "pos":Vector2(520, 460), "line":"Надо бы её застелить... Хотя, я потом опять её собью. Нет смысла."},
 			{"name":"Фигурки", "pos":Vector2(1010, 350), "line":"Фигурочки с аниме. Любимые персонажи — на своих местах."}
@@ -27,7 +28,7 @@ const ROOMS := {
 		"exit": Vector2(1190, 300),
 		"next": "kitchen",
 		"objects": [
-			{"name":"Диван", "pos":Vector2(500, 450), "line":"Мамин диван. На нём всегда лежит чей-нибудь плед."},
+			{"name":"Диван", "pos":Vector2(500, 450), "line":"А что это под диваном? О, сотка. Моё.", "action":"pickup", "item":"100 рублей"},
 			{"name":"Телевизор", "pos":Vector2(850, 350), "line":"Экран чёрный. Даже включать не хочется."}
 		]
 	},
@@ -85,7 +86,8 @@ const ROOMS := {
 		"objects": [
 			{"name":"Давид и Рома", "pos":Vector2(360, 390), "line":"Давид и Рома: Привет, Саш). Рома: Чё, как? Давид: Она должна была на кружке остаться. Может быть скоро выйдет."},
 			{"name":"Кетт", "pos":Vector2(760, 370), "line":"Кетт: Что-то случилось? Нет, извини, не видели. Мы только вышли вообще.", "portrait":"kett"},
-			{"name":"Вероника", "pos":Vector2(990, 390), "line":"Вероника: Люди, я где-то на улице палочку свою потеряла... Саш, не поможешь найти?", "portrait":"veronika"}
+			{"name":"Вероника", "pos":Vector2(990, 390), "line":"Вероника: Люди, я где-то на улице палочку свою потеряла... Саш, не поможешь найти?", "portrait":"veronika"},
+			{"name":"Потерянная палочка", "pos":Vector2(1110, 510), "line":"Похоже, это палочка Вероники. Заберу её.", "action":"pickup", "item":"Палочка Вероники"}
 		]
 	},
 	"university_hall": {
@@ -96,7 +98,8 @@ const ROOMS := {
 		"next": "",
 		"objects": [
 			{"name":"Дверь аудитории", "pos":Vector2(480, 300), "line":"За дверью слышны голоса студентов."},
-			{"name":"Объявления", "pos":Vector2(800, 300), "line":"Расписание кружков и репетиций. Нужно поискать Эни."}
+			{"name":"Объявления", "pos":Vector2(800, 300), "line":"Расписание кружков и репетиций. Нужно поискать Эни."},
+			{"name":"Музыкальный кружок", "pos":Vector2(1050, 410), "line":"Эни должна была остаться на кружке. Может, она скоро выйдет."}
 		]
 	}
 }
@@ -117,6 +120,7 @@ var nearby: Dictionary = {}
 var player: Sprite2D
 var background: Sprite2D
 var idle_texture: Texture2D
+var back_texture: Texture2D
 var walk_textures: Array[Texture2D] = []
 var ui: CanvasLayer
 var room_label: Label
@@ -143,6 +147,7 @@ func _ready() -> void:
 
 func _load_art() -> void:
 	idle_texture = load("res://art/characters/sasha_front.png")
+	back_texture = load("res://art/characters/sasha_back.png")
 	for path in WALK_PATHS:
 		var frame := load(path) as Texture2D
 		if frame:
@@ -345,7 +350,9 @@ func _process(delta: float) -> void:
 		player.position.x = clampf(player.position.x, WORLD_RECT.position.x, WORLD_RECT.end.x)
 		player.position.y = clampf(player.position.y, WORLD_RECT.position.y, WORLD_RECT.end.y)
 		walk_clock += delta
-		if walk_textures.size() > 0:
+		if absf(direction.y) > absf(direction.x):
+			player.texture = back_texture if direction.y < 0.0 else idle_texture
+		elif walk_textures.size() > 0:
 			player.texture = walk_textures[int(walk_clock * 9.0) % walk_textures.size()]
 		player.flip_h = direction.x < -0.1
 	else:
@@ -387,6 +394,20 @@ func _interact() -> void:
 		continue_button.visible = false
 		take_button.visible = true
 		leave_button.visible = true
+		return
+	if obj.get("action", "") == "pickup":
+		var item_name := str(obj.get("item", obj["name"]))
+		if not inventory.has(item_name):
+			inventory.append(item_name)
+			_update_inventory()
+			_show_dialogue("САША", "Получено: " + item_name + ". " + str(obj["line"]), "sasha")
+		else:
+			_show_dialogue("САША", "Я уже подобрала это.", "sasha")
+		return
+	if obj["name"] == "Вероника" and inventory.has("Палочка Вероники"):
+		inventory.erase("Палочка Вероники")
+		_update_inventory()
+		_show_dialogue("ВЕРОНИКА", "БОЖЕ! СПАСИБО ТЕБЕ ОГРОМНОЕ! Я НЕ ОСТАНУСЬ В ДОЛГУ!", "veronika")
 		return
 	var portrait := str(obj.get("portrait", "sasha"))
 	_show_dialogue(str(obj["name"]).to_upper(), str(obj["line"]), portrait)
