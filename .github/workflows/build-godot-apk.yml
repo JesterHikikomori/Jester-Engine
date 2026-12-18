@@ -74,6 +74,14 @@ jobs:
           cp music-at-sunset-godot/art/demo_pack/characters/veronika_portrait_concept.jpg music-at-sunset-godot/art/characters/veronika_portrait_concept.jpg
           cp -R music-at-sunset-godot/art/demo_pack/locations/. music-at-sunset-godot/art/locations/
           rm -rf music-at-sunset-godot/art/demo_pack
+      - name: Fetch expanded walkable location art
+        run: |
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/1deb0e7d-9d8b-4ca6-8822-bad09d428f85-music_at_sunset_expanded_assets.zip" -o expanded-art.zip
+          unzip -q expanded-art.zip -d music-at-sunset-godot/art/expanded_pack
+          mkdir -p music-at-sunset-godot/art/locations music-at-sunset-godot/art/characters
+          cp -R music-at-sunset-godot/art/expanded_pack/locations/. music-at-sunset-godot/art/locations/
+          cp -R music-at-sunset-godot/art/expanded_pack/characters/. music-at-sunset-godot/art/characters/
+          rm -rf music-at-sunset-godot/art/expanded_pack
       - name: Import and validate project
         run: |
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path music-at-sunset-godot --quit
