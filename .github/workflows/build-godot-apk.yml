@@ -8,6 +8,10 @@ on:
       - 'music-at-sunset-godot/**'
       - '.github/workflows/build-godot-apk.yml'
 
+concurrency:
+  group: music-at-sunset-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
