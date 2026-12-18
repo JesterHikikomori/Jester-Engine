@@ -1,5 +1,7 @@
 extends Node2D
 
+# Art revision: use the corrected full-body Sasha cutouts and the dedicated bedroom background.
+
 const WALK_SPEED := 235.0
 const INTERACT_RADIUS := 112.0
 const WORLD_RECT := Rect2(45, 105, 1190, 465)
