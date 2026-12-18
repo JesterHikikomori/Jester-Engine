@@ -84,7 +84,7 @@ const ROOMS := {
 		"exit": Vector2(1190, 300),
 		"next": "university_hall",
 		"objects": [
-			{"name":"Давид и Рома", "pos":Vector2(360, 390), "line":"Давид и Рома: Привет, Саш). Рома: Чё, как? Давид: Она должна была на кружке остаться. Может быть скоро выйдет."},
+			{"name":"Давид и Рома", "pos":Vector2(360, 390), "line":"Давид и Рома: Привет, Саш). Рома: Чё, как? Давид: Она должна была на кружке остаться. Может быть скоро выйдет.", "portrait":"david"},
 			{"name":"Кетт", "pos":Vector2(760, 370), "line":"Кетт: Что-то случилось? Нет, извини, не видели. Мы только вышли вообще.", "portrait":"kett"},
 			{"name":"Вероника", "pos":Vector2(990, 390), "line":"Вероника: Люди, я где-то на улице палочку свою потеряла... Саш, не поможешь найти?", "portrait":"veronika"},
 			{"name":"Потерянная палочка", "pos":Vector2(1110, 510), "line":"Похоже, это палочка Вероники. Заберу её.", "action":"pickup", "item":"Палочка Вероники"}
@@ -424,6 +424,12 @@ func _show_dialogue(who: String, words: String, portrait: String) -> void:
 	var portrait_path := "res://art/characters/sasha_portrait.png"
 	if portrait == "kett":
 		portrait_path = "res://art/characters/kett_female_portrait.png"
+	elif portrait == "veronika":
+		portrait_path = "res://art/characters/veronika_portrait.png"
+	elif portrait == "david":
+		portrait_path = "res://art/characters/david_portrait.png"
+	elif portrait == "roma":
+		portrait_path = "res://art/characters/roma_portrait.png"
 	var tex := load(portrait_path) as Texture2D
 	if tex:
 		dialogue_portrait.texture = tex
