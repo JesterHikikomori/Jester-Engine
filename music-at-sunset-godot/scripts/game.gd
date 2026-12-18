@@ -321,7 +321,8 @@ func _enter_room(id: String) -> void:
 	var tex := load(str(data["bg"])) as Texture2D
 	if tex:
 		background.texture = tex
-		background.scale = Vector2(1280.0 / tex.get_width(), 590.0 / tex.get_height())
+		var cover_scale := maxf(1280.0 / tex.get_width(), 590.0 / tex.get_height())
+		background.scale = Vector2.ONE * cover_scale
 		background.position = Vector2(640, 330)
 	player.position = data["spawn"]
 	player.texture = idle_texture
