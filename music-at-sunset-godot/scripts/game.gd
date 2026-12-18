@@ -173,7 +173,8 @@ func _create_world() -> void:
 
 	player = Sprite2D.new()
 	player.texture = idle_texture
-	player.scale = Vector2(0.72, 0.72)
+	player.scale = Vector2(0.92, 0.92)
+	player.offset = Vector2(0, -138)
 	player.position = Vector2(220, 485)
 	player.z_index = 5
 	add_child(player)
