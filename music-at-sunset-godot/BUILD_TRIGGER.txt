@@ -1,1 +1,3 @@
 Run the corrected Godot Android export workflow.
+
+Anime figurine sprite and bedroom re-entry door added: 2026-12-18.
