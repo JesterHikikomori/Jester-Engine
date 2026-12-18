@@ -424,8 +424,6 @@ func _show_dialogue(who: String, words: String, portrait: String) -> void:
 	var portrait_path := "res://art/characters/sasha_portrait.png"
 	if portrait == "kett":
 		portrait_path = "res://art/characters/kett_female_portrait.png"
-	elif portrait == "veronika":
-		portrait_path = "res://art/characters/veronika_portrait_concept.jpg"
 	var tex := load(portrait_path) as Texture2D
 	if tex:
 		dialogue_portrait.texture = tex
