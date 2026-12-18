@@ -86,6 +86,13 @@ jobs:
           cp -R music-at-sunset-godot/art/expanded_pack/locations/. music-at-sunset-godot/art/locations/
           cp -R music-at-sunset-godot/art/expanded_pack/characters/. music-at-sunset-godot/art/characters/
           rm -rf music-at-sunset-godot/art/expanded_pack
+      - name: Override bedroom and Sasha with corrected art
+        run: |
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/c3b32190-7a55-48e6-9931-4a53a38886da-music_at_sunset_fixed_art_v2.zip" -o corrected-art.zip
+          unzip -q corrected-art.zip -d music-at-sunset-godot/art/corrected_pack
+          cp -R music-at-sunset-godot/art/corrected_pack/characters/. music-at-sunset-godot/art/characters/
+          cp -R music-at-sunset-godot/art/corrected_pack/locations/. music-at-sunset-godot/art/locations/
+          rm -rf music-at-sunset-godot/art/corrected_pack
       - name: Import and validate project
         run: |
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path music-at-sunset-godot --quit
