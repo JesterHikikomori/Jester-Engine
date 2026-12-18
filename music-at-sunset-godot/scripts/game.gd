@@ -286,6 +286,7 @@ func _button(caption: String, pos: Vector2, size: Vector2) -> Button:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
 	b.add_theme_color_override("font_color", Color("#f2e7e9"))
+	ui.add_child(b)
 	return b
 
 func _add_hold_button(caption: String, pos: Vector2, size: Vector2, direction: Vector2) -> void:
@@ -402,7 +403,7 @@ func _show_dialogue(who: String, words: String, portrait: String) -> void:
 	if portrait == "kett":
 		portrait_path = "res://art/characters/kett_female_portrait.png"
 	elif portrait == "veronika":
-		portrait_path = "res://art/characters/veronika_portrait.png"
+		portrait_path = "res://art/characters/veronika_portrait_concept.jpg"
 	var tex := load(portrait_path) as Texture2D
 	if tex:
 		dialogue_portrait.texture = tex
