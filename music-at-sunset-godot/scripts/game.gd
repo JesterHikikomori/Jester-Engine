@@ -11,7 +11,7 @@ const ROOMS := {
 		"title": "КОМНАТА САШИ",
 		"bg": "res://art/locations/bedroom.png",
 		"spawn": Vector2(220, 485),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "living_room",
 		"exit_spawn": Vector2(180, 480),
 		"objects": [
@@ -28,7 +28,7 @@ const ROOMS := {
 		"title": "ЗАЛ",
 		"bg": "res://art/locations/living_room.png",
 		"spawn": Vector2(170, 480),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "kitchen",
 		"objects": [
 			{"name":"Диван", "pos":Vector2(500, 450), "line":"А что это под диваном? О, сотка. Моё.", "action":"pickup", "item":"100 рублей"},
@@ -40,7 +40,7 @@ const ROOMS := {
 		"title": "КУХНЯ",
 		"bg": "res://art/locations/kitchen.png",
 		"spawn": Vector2(180, 475),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "home_yard",
 		"objects": [
 			{"name":"Мама", "pos":Vector2(800, 360), "line":"Мама: Доча, ты чего? Саша: Ты звала. Мама: Да, точно. Тебе в университет скоро, еда на столе, можешь взять бутерброды с собой."},
@@ -51,7 +51,7 @@ const ROOMS := {
 		"title": "ДВОР ДОМА",
 		"bg": "res://art/locations/home_yard.png",
 		"spawn": Vector2(180, 470),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "train_platform",
 		"objects": [
 			{"name":"Скамейка", "pos":Vector2(440, 455), "line":"Пустая скамейка. Утро ещё сонное."},
@@ -62,7 +62,7 @@ const ROOMS := {
 		"title": "ПЛАТФОРМА",
 		"bg": "res://art/locations/train_platform.png",
 		"spawn": Vector2(180, 465),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "train_carriage",
 		"objects": [
 			{"name":"Расписание", "pos":Vector2(350, 310), "line":"Нужная электричка скоро подойдёт."},
@@ -73,7 +73,7 @@ const ROOMS := {
 		"title": "ЭЛЕКТРИЧКА",
 		"bg": "res://art/locations/train_carriage.png",
 		"spawn": Vector2(180, 460),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "university_courtyard",
 		"objects": [
 			{"name":"Окно", "pos":Vector2(380, 300), "line":"За окном проплывают знакомые улицы. Мысли снова возвращаются к Андрею."},
@@ -85,7 +85,7 @@ const ROOMS := {
 		"title": "ДВОР УНИВЕРСИТЕТА",
 		"bg": "res://art/locations/university_courtyard_full.png",
 		"spawn": Vector2(160, 470),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "university_hall",
 		"objects": [
 			{"name":"Давид и Рома", "pos":Vector2(360, 390), "line":"Давид и Рома: Привет, Саш). Рома: Чё, как? Давид: Она должна была на кружке остаться. Может быть скоро выйдет.", "portrait":"david"},
@@ -98,7 +98,7 @@ const ROOMS := {
 		"title": "УНИВЕРСИТЕТ",
 		"bg": "res://art/locations/university_hall.png",
 		"spawn": Vector2(160, 470),
-		"exit": Vector2(1190, 300),
+		"exit": Vector2(1085, 300),
 		"next": "",
 		"objects": [
 			{"name":"Дверь аудитории", "pos":Vector2(480, 300), "line":"За дверью слышны голоса студентов."},
@@ -422,7 +422,11 @@ func _update_nearby() -> void:
 			best_distance = distance
 	var exit_distance: float = player.position.distance_to(ROOMS[room]["exit"])
 	if exit_distance < best_distance:
-		best = {"name":"Выйти / дальше", "pos":ROOMS[room]["exit"], "action":"exit"}
+		var destination_id := str(ROOMS[room].get("next", ""))
+		var exit_name := "Завершить демо"
+		if destination_id != "" and ROOMS.has(destination_id):
+			exit_name = "Выйти: " + str(ROOMS[destination_id]["title"])
+		best = {"name":exit_name, "pos":ROOMS[room]["exit"], "action":"exit"}
 		best_distance = exit_distance
 	nearby = best if best_distance <= INTERACT_RADIUS else {}
 	prompt_button.visible = not nearby.is_empty()
@@ -439,7 +443,7 @@ func _interact() -> void:
 		return
 	if obj.get("action", "") == "exit":
 		var next_room := str(ROOMS[room]["next"])
-		if next_room == "":
+		if next_room == "" or not ROOMS.has(next_room):
 			_show_dialogue("САША", "На этом заканчивается демонстрационный фрагмент первой главы.", "sasha")
 		else:
 			var arrival: Vector2 = ROOMS[room].get("exit_spawn", ROOMS[next_room]["spawn"])
