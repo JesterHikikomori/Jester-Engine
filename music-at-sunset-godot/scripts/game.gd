@@ -13,6 +13,7 @@ const ROOMS := {
 		"spawn": Vector2(220, 485),
 		"exit": Vector2(1190, 300),
 		"next": "living_room",
+		"exit_spawn": Vector2(180, 480),
 		"objects": [
 			{"name":"Гитара", "pos":Vector2(105, 455), "line":"Хмм... Сыграешь? — Насколько я помню, меня мама звала..."},
 			{"name":"Плакаты", "pos":Vector2(330, 270), "line":"Ну… после Андрея осталось."},
@@ -20,7 +21,7 @@ const ROOMS := {
 			{"name":"Сумка", "pos":Vector2(1080, 490), "line":"Вот она. Пора учиться!", "action":"pickup", "item":"Сумка"},
 			{"name":"Компьютер", "pos":Vector2(850, 360), "line":"Нет смысла его включать, я скоро в университет пойду."},
 			{"name":"Кровать", "pos":Vector2(520, 460), "line":"Надо бы её застелить... Хотя, я потом опять её собью. Нет смысла."},
-			{"name":"Фигурки", "pos":Vector2(1010, 350), "line":"Фигурочки с аниме. Любимые персонажи — на своих местах."}
+			{"name":"Аниме-фигурка", "pos":Vector2(1010, 350), "line":"Маленькая фигурка с полки. Эни когда-то сказала, что у неё подозрительно знакомый взгляд."}
 		]
 	},
 	"living_room": {
@@ -31,7 +32,8 @@ const ROOMS := {
 		"next": "kitchen",
 		"objects": [
 			{"name":"Диван", "pos":Vector2(500, 450), "line":"А что это под диваном? О, сотка. Моё.", "action":"pickup", "item":"100 рублей"},
-			{"name":"Телевизор", "pos":Vector2(850, 350), "line":"Экран чёрный. Даже включать не хочется."}
+			{"name":"Телевизор", "pos":Vector2(850, 350), "line":"Экран чёрный. Даже включать не хочется."},
+			{"name":"Дверь в комнату Саши", "pos":Vector2(170, 300), "line":"Моя комната. Можно вернуться и ещё раз всё проверить.", "action":"door", "target":"bedroom", "spawn":Vector2(1110, 455)}
 		]
 	},
 	"kitchen": {
@@ -131,6 +133,7 @@ var walk_clock := 0.0
 var inventory: Array[String] = []
 var nearby: Dictionary = {}
 var player: Sprite2D
+var anime_figure: Sprite2D
 var background: Sprite2D
 var idle_texture: Texture2D
 var back_texture: Texture2D
@@ -180,6 +183,14 @@ func _create_world() -> void:
 	player.position = Vector2(220, 485)
 	player.z_index = 5
 	add_child(player)
+
+	anime_figure = Sprite2D.new()
+	anime_figure.texture = load("res://art/characters/anime_figurine.png")
+	anime_figure.position = Vector2(1010, 350)
+	anime_figure.scale = Vector2(0.72, 0.72)
+	anime_figure.z_index = 4
+	anime_figure.visible = false
+	add_child(anime_figure)
 
 func _create_ui() -> void:
 	ui = CanvasLayer.new()
@@ -329,7 +340,7 @@ func _start_game() -> void:
 	start_layer.visible = false
 	_enter_room("bedroom")
 
-func _enter_room(id: String) -> void:
+func _enter_room(id: String, spawn_override: Vector2 = Vector2(-1, -1)) -> void:
 	room = id
 	var data: Dictionary = ROOMS[room]
 	var tex := load(str(data["bg"])) as Texture2D
@@ -338,7 +349,8 @@ func _enter_room(id: String) -> void:
 		var cover_scale := maxf(1280.0 / tex.get_width(), 590.0 / tex.get_height())
 		background.scale = Vector2.ONE * cover_scale
 		background.position = Vector2(640, 330)
-	player.position = data["spawn"]
+	player.position = spawn_override if spawn_override.x >= 0.0 else data["spawn"]
+	anime_figure.visible = (room == "bedroom")
 	player.texture = idle_texture
 	player.flip_h = false
 	room_label.text = "MUSIC AT SUNSET   /   " + str(data["title"])
@@ -406,12 +418,17 @@ func _interact() -> void:
 	if nearby.is_empty():
 		return
 	var obj := nearby
+	if obj.get("action", "") == "door":
+		var destination := str(obj["target"])
+		_enter_room(destination, obj.get("spawn", ROOMS[destination]["spawn"]))
+		return
 	if obj.get("action", "") == "exit":
 		var next_room := str(ROOMS[room]["next"])
 		if next_room == "":
 			_show_dialogue("САША", "На этом заканчивается демонстрационный фрагмент первой главы.", "sasha")
 		else:
-			_enter_room(next_room)
+			var arrival: Vector2 = ROOMS[room].get("exit_spawn", ROOMS[next_room]["spawn"])
+			_enter_room(next_room, arrival)
 		return
 	if obj.get("action", "") == "sandwiches":
 		pending_choice = "sandwiches"
