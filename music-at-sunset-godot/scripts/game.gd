@@ -192,7 +192,7 @@ func _create_ui() -> void:
 	inventory_panel.visible = false
 	_style_panel(inventory_panel)
 	ui.add_child(inventory_panel)
-	inventory_text = _label("", Vector2(840, 78), Vector2(380, 190), 17, Color("#f0e5e7"))
+	inventory_text = _child_label(inventory_panel, "", Vector2(20, 16), Vector2(380, 190), 17, Color("#f0e5e7"))
 
 	dialogue_panel = Panel.new()
 	dialogue_panel.position = Vector2(250, 565)
