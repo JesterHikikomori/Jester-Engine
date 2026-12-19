@@ -133,6 +133,7 @@ const BLOCKED_ZONES := {
 
 var room := "bedroom"
 var move_dir := Vector2.ZERO
+var is_running := false
 var walk_clock := 0.0
 var jump_time := 0.0
 var jump_active := false
@@ -216,8 +217,9 @@ func _create_ui() -> void:
 	# Side-scrolling controls: movement stays on one floor lane.
 	_add_hold_button("◀", Vector2(25, 520), Vector2(66, 54), Vector2.LEFT)
 	_add_hold_button("▶", Vector2(99, 520), Vector2(66, 54), Vector2.RIGHT)
-	var jump_button := _button("ПРЫЖОК", Vector2(1000, 590), Vector2(115, 58))
-	jump_button.pressed.connect(_jump)
+	var run_button := _button("БЕГ", Vector2(1000, 590), Vector2(115, 58))
+	run_button.button_down.connect(func(): is_running = true)
+	run_button.button_up.connect(func(): is_running = false)
 
 	prompt_button = _button("E  ОСМОТРЕТЬ", Vector2(1000, 510), Vector2(240, 58))
 	prompt_button.visible = false
@@ -378,7 +380,7 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		horizontal += 1.0
 	horizontal = clampf(horizontal, -1.0, 1.0)
-	var speed := WALK_SPEED
+	var speed := WALK_SPEED * (RUN_MULTIPLIER if is_running or Input.is_key_pressed(KEY_SHIFT) else 1.0)
 	if absf(horizontal) > 0.05:
 		var candidate := _clamp_player_position(Vector2(player.position.x + horizontal * speed * delta, FLOOR_Y))
 		if not _is_blocked(candidate):
