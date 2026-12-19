@@ -23,11 +23,11 @@ const ROOMS := {
 		"objects": [
 			{"name":"Гитара", "pos":Vector2(105, 455), "line":"Хмм... Сыграешь? — Насколько я помню, меня мама звала..."},
 			{"name":"Плакаты", "pos":Vector2(330, 270), "line":"Ну… после Андрея осталось."},
-			{"name":"Стол и зажигалка", "pos":Vector2(835, 430), "line":"На нём бы убраться... О, зажигалка. Чуть не забыла.", "action":"pickup", "item":"Зажигалка"},
+			{"name":"Стол и зажигалка", "pos":Vector2(835, 430), "approach_x":755.0, "interact_radius":42.0, "line":"На нём бы убраться... О, зажигалка. Чуть не забыла.", "action":"pickup", "item":"Зажигалка"},
 			{"name":"Сумка", "pos":Vector2(1080, 490), "line":"Вот она. Пора учиться!", "action":"pickup", "item":"Сумка"},
-			{"name":"Компьютер", "pos":Vector2(850, 360), "line":"Нет смысла его включать, я скоро в университет пойду."},
+			{"name":"Компьютер", "pos":Vector2(850, 360), "approach_x":925.0, "interact_radius":42.0, "line":"Нет смысла его включать, я скоро в университет пойду."},
 			{"name":"Кровать", "pos":Vector2(520, 460), "line":"Надо бы её застелить... Хотя, я потом опять её собью. Нет смысла."},
-			{"name":"Аниме-фигурка", "pos":Vector2(1010, 350), "line":"Ты внимательно рассматриваешь фигурку на полке. На секунду кажется, что её глаза следят за тобой.", "action":"achievement"}
+			{"name":"Аниме-фигурка", "pos":Vector2(1010, 350), "approach_x":1010.0, "interact_radius":34.0, "line":"Ты внимательно рассматриваешь фигурку на полке. На секунду кажется, что её глаза следят за тобой.", "action":"achievement"}
 		]
 	},
 	"living_room": {
@@ -385,12 +385,12 @@ func _button(caption: String, pos: Vector2, size: Vector2) -> Button:
 	b.size = size
 	b.add_theme_font_size_override("font_size", 16)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#302431")
-	normal.border_color = Color("#9a7885")
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(4)
+	normal.bg_color = Color("#211b29")
+	normal.border_color = Color("#a98291")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(8)
 	var hover := normal.duplicate()
-	hover.bg_color = Color("#594050")
+	hover.bg_color = Color("#513647")
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", hover)
@@ -515,7 +515,8 @@ func _update_nearby() -> void:
 	for obj in candidates:
 		var artwork_pos: Vector2 = obj["pos"]
 		var radius: float = float(obj.get("interact_radius", 76.0))
-		var dx: float = absf(player.position.x - artwork_pos.x)
+		var approach_x: float = float(obj.get("approach_x", artwork_pos.x))
+		var dx: float = absf(player.position.x - approach_x)
 		if dx <= radius and dx < best_distance:
 			best = obj
 			best_distance = dx
