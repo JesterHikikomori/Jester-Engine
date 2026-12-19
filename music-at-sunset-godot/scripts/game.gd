@@ -45,10 +45,33 @@ const ROOMS := {
 		"bg": "res://art/locations/kitchen.png",
 		"spawn": Vector2(180, 475),
 		"exit": Vector2(1085, 300),
-		"next": "home_yard",
+		"next": "entrance_hall",
 		"objects": [
+			{"name":"Назад в зал", "pos":Vector2(150, 300), "line":"Можно вернуться в зал.", "action":"door", "target":"living_room", "spawn":Vector2(1080, 480)},
 			{"name":"Мама", "pos":Vector2(800, 360), "line":"Мама: Доча, ты чего? Саша: Ты звала. Мама: Да, точно. Тебе в университет скоро, еда на столе, можешь взять бутерброды с собой."},
 			{"name":"Бутерброды", "pos":Vector2(650, 430), "line":"Стоит ли их взять? Может, съесть их сейчас?", "action":"sandwiches"}
+		]
+	},
+	"entrance_hall": {
+		"title": "ПОДЪЕЗД",
+		"bg": "res://art/locations/entrance_hall.png",
+		"spawn": Vector2(180, 475),
+		"exit": Vector2(1085, 300),
+		"next": "home_yard",
+		"objects": [
+			{"name":"Дверь квартиры", "pos":Vector2(150, 300), "line":"Можно вернуться домой.", "action":"door", "target":"kitchen", "spawn":Vector2(1080, 475)},
+			{"name":"Выход во двор", "pos":Vector2(1085, 300), "line":"На улице уже светлеет."}
+		]
+	},
+	"street": {
+		"title": "УЛИЦА",
+		"bg": "res://art/locations/street_evening.png",
+		"spawn": Vector2(180, 475),
+		"exit": Vector2(1085, 300),
+		"next": "train_platform",
+		"objects": [
+			{"name":"Дорога к дому", "pos":Vector2(150, 300), "line":"Можно вернуться во двор.", "action":"door", "target":"home_yard", "spawn":Vector2(1080, 475)},
+			{"name":"Дорога к станции", "pos":Vector2(1085, 300), "line":"Пора идти на электричку."}
 		]
 	},
 	"home_yard": {
@@ -56,8 +79,9 @@ const ROOMS := {
 		"bg": "res://art/locations/home_yard.png",
 		"spawn": Vector2(180, 470),
 		"exit": Vector2(1085, 300),
-		"next": "train_platform",
+		"next": "street",
 		"objects": [
+			{"name":"Назад в подъезд", "pos":Vector2(150, 300), "line":"Подъезд совсем рядом.", "action":"door", "target":"entrance_hall", "spawn":Vector2(1080, 475)},
 			{"name":"Скамейка", "pos":Vector2(440, 455), "line":"Пустая скамейка. Утро ещё сонное."},
 			{"name":"Подъезд", "pos":Vector2(1100, 300), "line":"Пора идти на электричку."}
 		]
@@ -125,6 +149,8 @@ const BLOCKED_ZONES := {
 	"living_room": [Rect2(330, 385, 300, 95), Rect2(790, 320, 150, 100)],
 	"kitchen": [Rect2(300, 270, 430, 100), Rect2(560, 405, 250, 85)],
 	"home_yard": [Rect2(350, 425, 190, 65), Rect2(1000, 240, 150, 150)],
+	"entrance_hall": [Rect2(360, 300, 240, 150), Rect2(760, 300, 170, 140)],
+	"street": [Rect2(420, 400, 180, 70), Rect2(850, 390, 180, 80)],
 	"train_platform": [Rect2(320, 260, 65, 130)],
 	"train_carriage": [Rect2(260, 390, 240, 90), Rect2(650, 390, 250, 90)],
 	"university_courtyard": [Rect2(300, 425, 180, 55), Rect2(1060, 425, 160, 55)],
@@ -272,6 +298,13 @@ func _build_title() -> void:
 	start_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start_layer.z_index = 30
 	ui.add_child(start_layer)
+	var menu_art := TextureRect.new()
+	menu_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_art.texture = load("res://art/ui/main_menu_art.png") as Texture2D
+	menu_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	menu_art.stretch_mode = TextureRect.STRETCH_SCALE
+	menu_art.modulate = Color(0.82, 0.82, 0.86, 0.78)
+	start_layer.add_child(menu_art)
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.025, 0.018, 0.035, 0.86)
