@@ -252,12 +252,14 @@ func _create_ui() -> void:
 
 	var top := ColorRect.new()
 	top.position = Vector2.ZERO
-	top.size = Vector2(1280, 56)
-	top.color = Color(0.035, 0.025, 0.045, 0.92)
+	top.size = Vector2(1280, 64)
+	top.color = Color(0.025, 0.020, 0.035, 0.88)
 	ui.add_child(top)
-	room_label = _label("MUSIC AT SUNSET", Vector2(24, 10), Vector2(800, 36), 19, Color("#ead8dc"))
+	room_label = _label("MUSIC AT SUNSET", Vector2(30, 13), Vector2(800, 38), 18, Color("#f0dfe4"))
+	room_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	room_label.add_theme_constant_override("shadow_offset_y", 1)
 
-	var bag := _button("ИНВЕНТАРЬ  [I]", Vector2(1050, 7), Vector2(205, 42))
+	var bag := _button("СУМКА  ·  I", Vector2(1060, 10), Vector2(190, 44))
 	bag.pressed.connect(_toggle_inventory)
 
 	# Side-scrolling controls: movement stays on one floor lane.
@@ -280,33 +282,33 @@ func _create_ui() -> void:
 	inventory_text = _child_label(inventory_panel, "", Vector2(20, 16), Vector2(380, 190), 17, Color("#f0e5e7"))
 
 	dialogue_panel = Panel.new()
-	dialogue_panel.position = Vector2(250, 565)
-	dialogue_panel.size = Vector2(990, 140)
+	dialogue_panel.position = Vector2(90, 520)
+	dialogue_panel.size = Vector2(1100, 180)
 	dialogue_panel.visible = false
 	_style_panel(dialogue_panel)
 	ui.add_child(dialogue_panel)
 
 	dialogue_portrait = TextureRect.new()
-	dialogue_portrait.position = Vector2(12, 10)
-	dialogue_portrait.size = Vector2(100, 118)
+	dialogue_portrait.position = Vector2(16, 14)
+	dialogue_portrait.size = Vector2(125, 150)
 	dialogue_portrait.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 	dialogue_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	dialogue_panel.add_child(dialogue_portrait)
 
-	dialogue_speaker = _child_label(dialogue_panel, "", Vector2(125, 12), Vector2(650, 24), 16, Color("#d5aeb7"))
-	dialogue_text = _child_label(dialogue_panel, "", Vector2(125, 42), Vector2(640, 82), 19, Color("#f0e6e8"))
+	dialogue_speaker = _child_label(dialogue_panel, "", Vector2(160, 16), Vector2(680, 26), 16, Color("#d5aeb7"))
+	dialogue_text = _child_label(dialogue_panel, "", Vector2(160, 52), Vector2(700, 112), 19, Color("#f0e6e8"))
 	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	continue_button = _button("ПОНЯТНО", Vector2(790, 78), Vector2(170, 48))
+	continue_button = _button("ДАЛЬШЕ  ›", Vector2(900, 112), Vector2(170, 48))
 	ui.remove_child(continue_button)
 	dialogue_panel.add_child(continue_button)
 	continue_button.pressed.connect(_close_dialogue)
 
-	take_button = _button("ВЗЯТЬ", Vector2(770, 24), Vector2(180, 42))
+	take_button = _button("ВЗЯТЬ", Vector2(900, 48), Vector2(170, 42))
 	ui.remove_child(take_button)
 	dialogue_panel.add_child(take_button)
 	take_button.pressed.connect(func(): _choose_sandwich(true))
-	leave_button = _button("ОСТАВИТЬ", Vector2(770, 74), Vector2(170, 42))
+	leave_button = _button("ОСТАВИТЬ", Vector2(900, 100), Vector2(170, 42))
 	ui.remove_child(leave_button)
 	dialogue_panel.add_child(leave_button)
 	leave_button.pressed.connect(func(): _choose_sandwich(false))
