@@ -517,7 +517,7 @@ func _update_nearby() -> void:
 		var radius: float = float(obj.get("interact_radius", 76.0))
 		var approach_x: float = float(obj.get("approach_x", artwork_pos.x))
 		var dx: float = absf(player.position.x - approach_x)
-		if dx <= radius and dx < best_distance:
+		if dx <= radius and dx <= best_distance:
 			best = obj
 			best_distance = dx
 	nearby = best
