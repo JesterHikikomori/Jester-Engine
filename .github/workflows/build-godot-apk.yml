@@ -78,6 +78,13 @@ jobs:
           cp music-at-sunset-godot/art/demo_pack/characters/veronika_portrait_concept.jpg music-at-sunset-godot/art/characters/veronika_portrait_concept.jpg
           cp -R music-at-sunset-godot/art/demo_pack/locations/. music-at-sunset-godot/art/locations/
           rm -rf music-at-sunset-godot/art/demo_pack
+      - name: Fetch menu and outdoor location art
+        run: |
+          mkdir -p music-at-sunset-godot/art/locations music-at-sunset-godot/art/ui
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/66ff3a8e-e5ac-4165-9e3a-262715524598.png" -o music-at-sunset-godot/art/locations/street_evening.png
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/c50bbe71-2e8d-41f3-8554-a2feea21e469.png" -o music-at-sunset-godot/art/locations/entrance_hall.png
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/fb0d95a0-5069-4619-902b-aecdfcbb12cd.png" -o music-at-sunset-godot/art/locations/university_corridor.png
+          curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/d952c4dd-fc7c-4739-9abe-91573e5b37d2.png" -o music-at-sunset-godot/art/ui/main_menu_art.png
       - name: Fetch expanded walkable location art
         run: |
           curl -fL "https://a1b6dbe1-7bb1-4781-b158-09f35d61d77e.sandbox.floot.app/_cdn/static/8456a8df-d7f0-463b-8c2b-f347fca23bb6-music_at_sunset_expanded_assets.zip" -o expanded-art.zip
