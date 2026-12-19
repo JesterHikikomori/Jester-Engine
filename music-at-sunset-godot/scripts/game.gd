@@ -474,7 +474,7 @@ func _update_nearby() -> void:
 			best = obj
 			best_distance = distance
 	var exit_distance: float = player.position.distance_to(ROOMS[room]["exit"])
-	if exit_distance < best_distance:
+	if exit_distance <= best_distance:
 		var destination_id := str(ROOMS[room].get("next", ""))
 		var exit_name := "Завершить демо"
 		if destination_id != "" and ROOMS.has(destination_id):
