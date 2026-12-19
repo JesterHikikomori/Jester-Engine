@@ -5,10 +5,10 @@ extends Node2D
 const WALK_SPEED := 235.0
 const RUN_MULTIPLIER := 1.75
 const INTERACT_RADIUS := 112.0
-const FLOOR_Y := 485.0
+const FLOOR_Y := 570.0
 const JUMP_HEIGHT := 92.0
 const JUMP_DURATION := 0.62
-const WORLD_RECT := Rect2(45, 105, 1190, 465)
+const WORLD_RECT := Rect2(45, 105, 1190, 550)
 
 const ROOMS := {
 	"bedroom": {
