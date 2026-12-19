@@ -12,6 +12,8 @@ const WORLD_RECT := Rect2(45, 105, 1190, 550)
 
 const ROOMS := {
 	"bedroom": {
+		"exit_object": {"name":"Дверь из комнаты", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "КОМНАТА САШИ",
 		"bg": "res://art/locations/bedroom.png",
 		"spawn": Vector2(220, 485),
@@ -29,6 +31,8 @@ const ROOMS := {
 		]
 	},
 	"living_room": {
+		"exit_object": {"name":"Выход из зала", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ЗАЛ",
 		"bg": "res://art/locations/living_room.png",
 		"spawn": Vector2(170, 480),
@@ -41,6 +45,8 @@ const ROOMS := {
 		]
 	},
 	"kitchen": {
+		"exit_object": {"name":"Выход из кухни", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "КУХНЯ",
 		"bg": "res://art/locations/kitchen.png",
 		"spawn": Vector2(180, 475),
@@ -53,6 +59,8 @@ const ROOMS := {
 		]
 	},
 	"entrance_hall": {
+		"exit_object": {"name":"Выход во двор", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ПОДЪЕЗД",
 		"bg": "res://art/locations/entrance_hall.png",
 		"spawn": Vector2(180, 475),
@@ -64,6 +72,8 @@ const ROOMS := {
 		]
 	},
 	"street": {
+		"exit_object": {"name":"Дорога к станции", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "УЛИЦА",
 		"bg": "res://art/locations/street_evening.png",
 		"spawn": Vector2(180, 475),
@@ -75,6 +85,8 @@ const ROOMS := {
 		]
 	},
 	"home_yard": {
+		"exit_object": {"name":"Выход со двора", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ДВОР ДОМА",
 		"bg": "res://art/locations/home_yard.png",
 		"spawn": Vector2(180, 470),
@@ -87,6 +99,8 @@ const ROOMS := {
 		]
 	},
 	"train_platform": {
+		"exit_object": {"name":"Войти в вагон", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ПЛАТФОРМА",
 		"bg": "res://art/locations/train_platform.png",
 		"spawn": Vector2(180, 465),
@@ -98,6 +112,8 @@ const ROOMS := {
 		]
 	},
 	"train_carriage": {
+		"exit_object": {"name":"Выход из вагона", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ЭЛЕКТРИЧКА",
 		"bg": "res://art/locations/train_carriage.png",
 		"spawn": Vector2(180, 460),
@@ -110,6 +126,8 @@ const ROOMS := {
 		]
 	},
 	"university_courtyard": {
+		"exit_object": {"name":"Вход в университет", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "ДВОР УНИВЕРСИТЕТА",
 		"bg": "res://art/locations/university_courtyard_full.png",
 		"spawn": Vector2(160, 470),
@@ -123,6 +141,8 @@ const ROOMS := {
 		]
 	},
 	"university_hall": {
+		"exit_object": {"name":"Дальше по коридору", "pos":Vector2(1085, 300), "interact_pos":Vector2(1085, FLOOR_Y), "action":"exit"},
+
 		"title": "УНИВЕРСИТЕТ",
 		"bg": "res://art/locations/university_hall.png",
 		"spawn": Vector2(160, 470),
@@ -466,25 +486,31 @@ func _is_blocked(point: Vector2) -> bool:
 	return false
 
 func _update_nearby() -> void:
+	# Interaction is bound only to authored object hotspots. Artwork position
+	# is visual; interact_pos is the reachable floor point beside that object.
 	var best: Dictionary = {}
 	var best_distance := INTERACT_RADIUS + 1.0
-	for obj in ROOMS[room].get("objects", []):
-		var distance: float = player.position.distance_to(obj["pos"])
+	var candidates: Array = ROOMS[room].get("objects", []).duplicate()
+	var exit_object: Dictionary = ROOMS[room].get("exit_object", {})
+	if not exit_object.is_empty():
+		candidates.append(exit_object)
+	for obj in candidates:
+		var anchor: Vector2 = obj.get("interact_pos", Vector2(obj["pos"].x, FLOOR_Y))
+		var distance: float = player.position.distance_to(anchor)
 		if distance < best_distance:
 			best = obj
 			best_distance = distance
-	var exit_distance: float = player.position.distance_to(ROOMS[room]["exit"])
-	if exit_distance <= best_distance:
-		var destination_id := str(ROOMS[room].get("next", ""))
-		var exit_name := "Завершить демо"
-		if destination_id != "" and ROOMS.has(destination_id):
-			exit_name = "Выйти: " + str(ROOMS[destination_id]["title"])
-		best = {"name":exit_name, "pos":ROOMS[room]["exit"], "action":"exit"}
-		best_distance = exit_distance
 	nearby = best if best_distance <= INTERACT_RADIUS else {}
 	prompt_button.visible = not nearby.is_empty()
 	if not nearby.is_empty():
 		prompt_button.text = "E  " + str(nearby["name"])
+		# Place the prompt beside the selected object's hotspot, not in a
+		# fixed corner unrelated to the thing being interacted with.
+		var anchor: Vector2 = nearby.get("interact_pos", Vector2(nearby["pos"].x, FLOOR_Y))
+		prompt_button.position = Vector2(
+			clampf(anchor.x - prompt_button.size.x * 0.5, 12.0, 1028.0),
+			455.0
+		)
 
 func _interact() -> void:
 	if nearby.is_empty():
