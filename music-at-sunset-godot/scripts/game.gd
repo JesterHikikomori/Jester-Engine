@@ -3,7 +3,11 @@ extends Node2D
 # Art revision: use the corrected full-body Sasha cutouts and the dedicated bedroom background.
 
 const WALK_SPEED := 235.0
+const RUN_MULTIPLIER := 1.75
 const INTERACT_RADIUS := 112.0
+const FLOOR_Y := 485.0
+const JUMP_HEIGHT := 92.0
+const JUMP_DURATION := 0.62
 const WORLD_RECT := Rect2(45, 105, 1190, 465)
 
 const ROOMS := {
@@ -130,6 +134,9 @@ const BLOCKED_ZONES := {
 var room := "bedroom"
 var move_dir := Vector2.ZERO
 var walk_clock := 0.0
+var is_running := false
+var jump_time := 0.0
+var jump_active := false
 var inventory: Array[String] = []
 var nearby: Dictionary = {}
 var player: Sprite2D
@@ -207,11 +214,14 @@ func _create_ui() -> void:
 	var bag := _button("ИНВЕНТАРЬ  [I]", Vector2(1050, 7), Vector2(205, 42))
 	bag.pressed.connect(_toggle_inventory)
 
-	# Four-direction on-screen movement controls for Android.
-	_add_hold_button("▲", Vector2(92, 465), Vector2(66, 54), Vector2.UP)
+	# Side-scrolling controls: movement stays on one floor lane.
 	_add_hold_button("◀", Vector2(25, 520), Vector2(66, 54), Vector2.LEFT)
-	_add_hold_button("▼", Vector2(92, 520), Vector2(66, 54), Vector2.DOWN)
-	_add_hold_button("▶", Vector2(159, 520), Vector2(66, 54), Vector2.RIGHT)
+	_add_hold_button("▶", Vector2(99, 520), Vector2(66, 54), Vector2.RIGHT)
+	var jump_button := _button("ПРЫЖОК", Vector2(1000, 590), Vector2(115, 58))
+	jump_button.pressed.connect(_jump)
+	var run_button := _button("БЕГ", Vector2(1122, 590), Vector2(115, 58))
+	run_button.button_down.connect(func(): is_running = true)
+	run_button.button_up.connect(func(): is_running = false)
 
 	prompt_button = _button("E  ОСМОТРЕТЬ", Vector2(1000, 510), Vector2(240, 58))
 	prompt_button.visible = false
@@ -277,7 +287,7 @@ func _build_title() -> void:
 	ui.remove_child(start)
 	start_layer.add_child(start)
 	start.pressed.connect(_start_game)
-	var controls := _child_label(start_layer, "WASD / стрелки — движение     E — взаимодействие     I — инвентарь", Vector2(0, 500), Vector2(1280, 32), 16, Color("#c9b8bd"))
+	var controls := _child_label(start_layer, "← → — движение     Shift — бег     Space — прыжок     E — взаимодействие     I — инвентарь", Vector2(0, 500), Vector2(1280, 32), 16, Color("#c9b8bd"))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _label(text_value: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
@@ -350,7 +360,12 @@ func _enter_room(id: String, spawn_override: Vector2 = Vector2(-1, -1)) -> void:
 		var cover_scale := maxf(1280.0 / tex.get_width(), 590.0 / tex.get_height())
 		background.scale = Vector2.ONE * cover_scale
 		background.position = Vector2(640, 330)
-	player.position = spawn_override if spawn_override.x >= 0.0 else data["spawn"]
+	var requested_spawn: Vector2 = spawn_override if spawn_override.x >= 0.0 else data["spawn"]
+	player.position = Vector2(requested_spawn.x, FLOOR_Y)
+	player.offset = Vector2(0, -138)
+	jump_active = false
+	jump_time = 0.0
+	is_running = false
 	anime_figure.visible = (room == "bedroom")
 	player.texture = idle_texture
 	player.flip_h = false
@@ -362,34 +377,42 @@ func _enter_room(id: String, spawn_override: Vector2 = Vector2(-1, -1)) -> void:
 func _process(delta: float) -> void:
 	if start_layer.visible or dialogue_open:
 		return
-	var direction := move_dir
+	var horizontal := 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		direction.x -= 1.0
+		horizontal -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		direction.x += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		direction.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		direction.y += 1.0
-	if direction.length() > 1.0:
-		direction = direction.normalized()
-	if direction.length() > 0.05:
-		var candidate := player.position + direction * WALK_SPEED * delta
-		candidate = _clamp_player_position(candidate)
-		if not _is_blocked(Vector2(candidate.x, player.position.y)):
+		horizontal += 1.0
+	var running_now := is_running or Input.is_key_pressed(KEY_SHIFT)
+	var speed := WALK_SPEED * (RUN_MULTIPLIER if running_now else 1.0)
+	if absf(horizontal) > 0.05:
+		var candidate := _clamp_player_position(Vector2(player.position.x + horizontal * speed * delta, FLOOR_Y))
+		if not _is_blocked(candidate):
 			player.position.x = candidate.x
-		if not _is_blocked(Vector2(player.position.x, candidate.y)):
-			player.position.y = candidate.y
 		walk_clock += delta
-		if absf(direction.y) > absf(direction.x):
-			player.texture = back_texture if direction.y < 0.0 else idle_texture
-		elif walk_textures.size() > 0:
-			player.texture = walk_textures[int(walk_clock * 9.0) % walk_textures.size()]
-		player.flip_h = direction.x < -0.1
+		if walk_textures.size() > 0:
+			player.texture = walk_textures[int(walk_clock * (13.0 if running_now else 9.0)) % walk_textures.size()]
+		player.flip_h = horizontal < 0.0
 	else:
 		player.texture = idle_texture
-	player.z_index = 2 + int(player.position.y / 100.0)
+	# Jump is a visual hop only: the collision body remains on the floor,
+	# so Sasha cannot use a jump to pass through walls or furniture.
+	if jump_active:
+		jump_time += delta
+		var progress := clampf(jump_time / JUMP_DURATION, 0.0, 1.0)
+		player.offset.y = -138.0 - sin(progress * PI) * JUMP_HEIGHT
+		if progress >= 1.0:
+			jump_active = false
+			player.offset.y = -138.0
+	player.position.y = FLOOR_Y
+	player.z_index = 5
 	_update_nearby()
+
+func _jump() -> void:
+	if start_layer.visible or dialogue_open or jump_active:
+		return
+	jump_active = true
+	jump_time = 0.0
+
 
 func _clamp_player_position(point: Vector2) -> Vector2:
 	# Keep the entire visible character on-screen, not merely its feet/pivot.
@@ -399,8 +422,8 @@ func _clamp_player_position(point: Vector2) -> Vector2:
 	var offset := player.offset * player.scale
 	var left_limit := WORLD_RECT.position.x + half.x - offset.x + 8.0
 	var right_limit := WORLD_RECT.end.x - half.x - offset.x - 8.0
-	var top_limit := 62.0 + half.y - offset.y
-	var bottom_limit := WORLD_RECT.end.y - half.y - offset.y - 8.0
+	var top_limit := FLOOR_Y
+	var bottom_limit := FLOOR_Y
 	return Vector2(
 		clampf(point.x, left_limit, right_limit),
 		clampf(point.y, top_limit, bottom_limit)
@@ -534,7 +557,9 @@ func _update_inventory() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E and not dialogue_open:
+		if event.keycode == KEY_SPACE and not dialogue_open:
+			_jump()
+		elif event.keycode == KEY_E and not dialogue_open:
 			_interact()
 		elif event.keycode == KEY_I:
 			_toggle_inventory()
