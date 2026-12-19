@@ -318,28 +318,45 @@ func _build_title() -> void:
 	start_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start_layer.z_index = 30
 	ui.add_child(start_layer)
+
 	var menu_art := TextureRect.new()
 	menu_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_art.texture = load("res://art/ui/main_menu_art.png") as Texture2D
 	menu_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	menu_art.stretch_mode = TextureRect.STRETCH_SCALE
-	menu_art.modulate = Color(0.82, 0.82, 0.86, 0.78)
 	start_layer.add_child(menu_art)
+
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.025, 0.018, 0.035, 0.86)
+	shade.color = Color(0.018, 0.014, 0.028, 0.56)
 	start_layer.add_child(shade)
-	var title := _child_label(start_layer, "MUSIC AT SUNSET", Vector2(0, 185), Vector2(1280, 90), 58, Color("#eee1e4"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var subtitle := _child_label(start_layer, "ПСИХОЛОГИЧЕСКИЙ ХОРРОР • ДЕМО ПЕРВОЙ ГЛАВЫ", Vector2(0, 280), Vector2(1280, 40), 18, Color("#c59aa7"))
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var start := _button("НАЧАТЬ ИСТОРИЮ", Vector2(470, 390), Vector2(340, 70))
-	start.add_theme_font_size_override("font_size", 23)
-	ui.remove_child(start)
-	start_layer.add_child(start)
+
+	var left_fade := ColorRect.new()
+	left_fade.position = Vector2(0, 0)
+	left_fade.size = Vector2(1280, 720)
+	left_fade.color = Color(0.025, 0.018, 0.035, 0.34)
+	start_layer.add_child(left_fade)
+
+	var eyebrow := _child_label(start_layer, "ИНТЕРАКТИВНАЯ ИСТОРИЯ", Vector2(110, 150), Vector2(620, 28), 15, Color("#d6aeb8"))
+	var title := _child_label(start_layer, "MUSIC\nAT SUNSET", Vector2(104, 190), Vector2(650, 170), 62, Color("#f5e9e9"))
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.7))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 3)
+
+	var subtitle := _child_label(start_layer, "История, которая начинается с обычного утра.", Vector2(110, 375), Vector2(590, 36), 19, Color("#dfcbd0"))
+	var rule := ColorRect.new()
+	rule.position = Vector2(110, 430)
+	rule.size = Vector2(78, 3)
+	rule.color = Color("#c58c9b")
+	start_layer.add_child(rule)
+
+	var start := _button("НАЧАТЬ ИСТОРИЮ     ›", Vector2(110, 465), Vector2(330, 64))
+	start.add_theme_font_size_override("font_size", 21)
+	start.add_theme_color_override("font_color", Color("#fff4f4"))
 	start.pressed.connect(_start_game)
-	var controls := _child_label(start_layer, "← → — движение     Shift — бег     Space — прыжок     E — взаимодействие     I — инвентарь", Vector2(0, 500), Vector2(1280, 32), 16, Color("#c9b8bd"))
-	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var controls := _child_label(start_layer, "ДВИЖЕНИЕ  ← →     БЕГ  SHIFT     ВЗАИМОДЕЙСТВИЕ  E     ИНВЕНТАРЬ  I", Vector2(110, 625), Vector2(900, 28), 13, Color("#d0bdc3"))
+	controls.add_theme_color_override("font_color", Color("#d0bdc3"))
 
 func _label(text_value: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -486,31 +503,31 @@ func _is_blocked(point: Vector2) -> bool:
 	return false
 
 func _update_nearby() -> void:
-	# Interaction is bound only to authored object hotspots. Artwork position
-	# is visual; interact_pos is the reachable floor point beside that object.
+	# Every hotspot is attached to the actual artwork coordinate in ROOMS.
+	# Sasha walks on one floor lane, so activation uses horizontal proximity
+	# to that object's x coordinate, while the prompt is drawn at its y.
 	var best: Dictionary = {}
-	var best_distance := INTERACT_RADIUS + 1.0
+	var best_distance := INF
 	var candidates: Array = ROOMS[room].get("objects", []).duplicate()
 	var exit_object: Dictionary = ROOMS[room].get("exit_object", {})
 	if not exit_object.is_empty():
 		candidates.append(exit_object)
 	for obj in candidates:
-		var anchor: Vector2 = obj.get("interact_pos", Vector2(obj["pos"].x, FLOOR_Y))
-		var distance: float = player.position.distance_to(anchor)
-		if distance < best_distance:
+		var artwork_pos: Vector2 = obj["pos"]
+		var radius: float = float(obj.get("interact_radius", 76.0))
+		var dx: float = absf(player.position.x - artwork_pos.x)
+		if dx <= radius and dx < best_distance:
 			best = obj
-			best_distance = distance
-	nearby = best if best_distance <= INTERACT_RADIUS else {}
+			best_distance = dx
+	nearby = best
 	prompt_button.visible = not nearby.is_empty()
 	if not nearby.is_empty():
 		prompt_button.text = "E  " + str(nearby["name"])
-		# Place the prompt beside the selected object's hotspot, not in a
-		# fixed corner unrelated to the thing being interacted with.
-		var anchor: Vector2 = nearby.get("interact_pos", Vector2(nearby["pos"].x, FLOOR_Y))
-		prompt_button.position = Vector2(
-			clampf(anchor.x - prompt_button.size.x * 0.5, 12.0, 1028.0),
-			455.0
-		)
+		var artwork_pos: Vector2 = nearby["pos"]
+		# Keep the action label next to the pictured object, not at a fixed HUD point.
+		var px := clampf(artwork_pos.x - prompt_button.size.x * 0.5, 12.0, 1028.0)
+		var py := clampf(artwork_pos.y - prompt_button.size.y - 12.0, 64.0, 640.0)
+		prompt_button.position = Vector2(px, py)
 
 func _interact() -> void:
 	if nearby.is_empty():
