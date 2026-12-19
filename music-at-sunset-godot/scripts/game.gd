@@ -134,7 +134,6 @@ const BLOCKED_ZONES := {
 var room := "bedroom"
 var move_dir := Vector2.ZERO
 var walk_clock := 0.0
-var is_running := false
 var jump_time := 0.0
 var jump_active := false
 var inventory: Array[String] = []
@@ -219,9 +218,6 @@ func _create_ui() -> void:
 	_add_hold_button("▶", Vector2(99, 520), Vector2(66, 54), Vector2.RIGHT)
 	var jump_button := _button("ПРЫЖОК", Vector2(1000, 590), Vector2(115, 58))
 	jump_button.pressed.connect(_jump)
-	var run_button := _button("БЕГ", Vector2(1122, 590), Vector2(115, 58))
-	run_button.button_down.connect(func(): is_running = true)
-	run_button.button_up.connect(func(): is_running = false)
 
 	prompt_button = _button("E  ОСМОТРЕТЬ", Vector2(1000, 510), Vector2(240, 58))
 	prompt_button.visible = false
@@ -365,7 +361,6 @@ func _enter_room(id: String, spawn_override: Vector2 = Vector2(-1, -1)) -> void:
 	player.offset = Vector2(0, -138)
 	jump_active = false
 	jump_time = 0.0
-	is_running = false
 	anime_figure.visible = (room == "bedroom")
 	player.texture = idle_texture
 	player.flip_h = false
@@ -377,20 +372,20 @@ func _enter_room(id: String, spawn_override: Vector2 = Vector2(-1, -1)) -> void:
 func _process(delta: float) -> void:
 	if start_layer.visible or dialogue_open:
 		return
-	var horizontal := 0.0
+	var horizontal := move_dir.x
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		horizontal -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		horizontal += 1.0
-	var running_now := is_running or Input.is_key_pressed(KEY_SHIFT)
-	var speed := WALK_SPEED * (RUN_MULTIPLIER if running_now else 1.0)
+	horizontal = clampf(horizontal, -1.0, 1.0)
+	var speed := WALK_SPEED
 	if absf(horizontal) > 0.05:
 		var candidate := _clamp_player_position(Vector2(player.position.x + horizontal * speed * delta, FLOOR_Y))
 		if not _is_blocked(candidate):
 			player.position.x = candidate.x
 		walk_clock += delta
 		if walk_textures.size() > 0:
-			player.texture = walk_textures[int(walk_clock * (13.0 if running_now else 9.0)) % walk_textures.size()]
+			player.texture = walk_textures[int(walk_clock * 9.0) % walk_textures.size()]
 		player.flip_h = horizontal < 0.0
 	else:
 		player.texture = idle_texture
